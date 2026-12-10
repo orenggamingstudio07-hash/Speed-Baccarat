@@ -5,6 +5,7 @@ export const api = {
   register: (payload) => apiClient.post('/auth/register', payload).then((r) => r.data),
   login: (payload) => apiClient.post('/auth/login', payload).then((r) => r.data),
   guestSession: () => apiClient.post('/auth/guest').then((r) => r.data),
+  launchSession: (payload) => apiClient.post('/auth/launch', payload).then((r) => r.data),
   me: () => apiClient.get('/auth/me').then((r) => r.data),
 
   // Wallet

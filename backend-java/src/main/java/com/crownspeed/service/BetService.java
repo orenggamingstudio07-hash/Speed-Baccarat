@@ -14,6 +14,7 @@ import com.crownspeed.enums.TransactionType;
 import com.crownspeed.exception.BadRequestException;
 import com.crownspeed.exception.ForbiddenException;
 import com.crownspeed.exception.NotFoundException;
+import com.crownspeed.exception.UnauthorizedException;
 import com.crownspeed.repository.BaccaratRoundRepository;
 import com.crownspeed.repository.BetRepository;
 import org.springframework.data.domain.PageRequest;
@@ -41,6 +42,7 @@ public class BetService {
     private final GameConfigService gameConfigService;
     private final WalletService walletService;
     private final GameStateBroadcastService broadcastService;
+    private OperationsClientService operationsClientService;
 
     public BetService(
         BetRepository betRepository,
@@ -54,6 +56,11 @@ public class BetService {
         this.gameConfigService = gameConfigService;
         this.walletService = walletService;
         this.broadcastService = broadcastService;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setOperationsClientService(OperationsClientService operationsClientService) {
+        this.operationsClientService = operationsClientService;
     }
 
     @Transactional
@@ -127,16 +134,47 @@ public class BetService {
         bet.setCreatedAt(Instant.now());
         bet = betRepository.save(bet);
 
-        User updatedUser = walletService.debit(
-            userId,
-            stake,
-            TransactionType.BET_DEBIT,
-            round.getId(),
-            bet.getId(),
-            "BET-" + bet.getId(),
-            request.idempotencyKey().trim(),
-            "Bet " + betNumber + " on " + betType.name()
-        );
+        User user = walletService.getUserOrThrow(userId);
+        User updatedUser;
+        if (operationsClientService != null && operationsClientService.isEnabled()
+            && user.getOperatorToken() != null && !user.getOperatorToken().isBlank()) {
+            String gid = user.getOperatorGid() != null ? user.getOperatorGid() : "0";
+            String tranId = gid + "-" + round.getRoundNumber() + "-" + bet.getId();
+            var transfer = operationsClientService.creditTransfer(
+                user.getOperatorToken(),
+                user.getPartnerCode(),
+                gid,
+                user.getOperatorUserId(),
+                stake,
+                0L,
+                "spin",
+                tranId,
+                1,
+                String.valueOf(round.getRoundNumber())
+            );
+            if (transfer.isEmpty() || !transfer.get().status()) {
+                betRepository.deleteById(bet.getId());
+                if (transfer.isPresent() && transfer.get().sessionExpired()) {
+                    throw new UnauthorizedException("SESSION_EXPIRED", "Session invalid or expired. Please return to the lobby.");
+                }
+                String errMsg = transfer.isPresent() && transfer.get().errorMessage() != null
+                    ? transfer.get().errorMessage()
+                    : "Bet rejected by operator wallet.";
+                throw new BadRequestException("OPERATOR_WALLET_REJECTED", errMsg);
+            }
+            updatedUser = walletService.syncAuthoritativeBalance(userId, transfer.get().balanceMinor());
+        } else {
+            updatedUser = walletService.debit(
+                userId,
+                stake,
+                TransactionType.BET_DEBIT,
+                round.getId(),
+                bet.getId(),
+                "BET-" + bet.getId(),
+                request.idempotencyKey().trim(),
+                "Bet " + betNumber + " on " + betType.name()
+            );
+        }
 
         BetResponse response = toResponse(bet);
         broadcastService.sendWalletUpdate(userId, WalletService.toWalletResponse(updatedUser));
@@ -167,16 +205,43 @@ public class BetService {
         bet.setSettledAt(Instant.now());
         bet = betRepository.save(bet);
 
-        User updatedUser = walletService.credit(
-            userId,
-            bet.getStakeMinor(),
-            TransactionType.BET_REFUND,
-            round.getId(),
-            bet.getId(),
-            "CANCEL-" + bet.getId(),
-            "CANCEL-" + bet.getId(),
-            "Cancelled bet " + bet.getBetNumber()
-        );
+        User user = walletService.getUserOrThrow(userId);
+        User updatedUser;
+        if (operationsClientService != null && operationsClientService.isEnabled()
+            && user.getOperatorToken() != null && !user.getOperatorToken().isBlank()) {
+            String gid = user.getOperatorGid() != null ? user.getOperatorGid() : "0";
+            String tranId = gid + "-" + round.getRoundNumber() + "-refund-" + bet.getId();
+            var transfer = operationsClientService.creditTransfer(
+                user.getOperatorToken(),
+                user.getPartnerCode(),
+                gid,
+                user.getOperatorUserId(),
+                bet.getStakeMinor(),
+                0L,
+                "refund",
+                tranId,
+                2,
+                String.valueOf(round.getRoundNumber())
+            );
+            if (transfer.isEmpty() || !transfer.get().status()) {
+                if (transfer.isPresent() && transfer.get().sessionExpired()) {
+                    throw new UnauthorizedException("SESSION_EXPIRED", "Session invalid or expired. Please return to the lobby.");
+                }
+                throw new BadRequestException("OPERATOR_REFUND_FAILED", "Refund rejected by operator wallet.");
+            }
+            updatedUser = walletService.syncAuthoritativeBalance(userId, transfer.get().balanceMinor());
+        } else {
+            updatedUser = walletService.credit(
+                userId,
+                bet.getStakeMinor(),
+                TransactionType.BET_REFUND,
+                round.getId(),
+                bet.getId(),
+                "CANCEL-" + bet.getId(),
+                "CANCEL-" + bet.getId(),
+                "Cancelled bet " + bet.getBetNumber()
+            );
+        }
 
         BetResponse response = toResponse(bet);
         broadcastService.sendWalletUpdate(userId, WalletService.toWalletResponse(updatedUser));

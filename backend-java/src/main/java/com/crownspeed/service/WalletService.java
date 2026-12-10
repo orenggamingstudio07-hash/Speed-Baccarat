@@ -34,6 +34,19 @@ public class WalletService {
         return toWalletResponse(user);
     }
 
+    public User getUserOrThrow(String userId) {
+        return userRepository.findById(userId)
+            .orElseThrow(() -> new NotFoundException("USER_NOT_FOUND", "User not found."));
+    }
+
+    @Transactional
+    public User syncAuthoritativeBalance(String userId, long authoritativeBalanceMinor) {
+        User user = getUserOrThrow(userId);
+        user.setWalletBalanceMinor(Math.max(0L, authoritativeBalanceMinor));
+        user.setUpdatedAt(Instant.now());
+        return userRepository.save(user);
+    }
+
     public PageResponse<WalletTransactionResponse> getTransactions(String userId, int page, int size) {
         int safePage = Math.max(0, page);
         int safeSize = Math.min(Math.max(1, size), 100);

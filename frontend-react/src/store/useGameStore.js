@@ -7,6 +7,7 @@ export const useGameStore = create(
       accessToken: null,
       refreshToken: null,
       user: null,
+      launchSession: null,
       selectedChip: 500,
       soundEnabled: true,
       wsConnected: false,
@@ -19,6 +20,8 @@ export const useGameStore = create(
 
       setAuth: (accessToken, refreshToken, user) =>
         set({ accessToken, refreshToken, user }),
+
+      setLaunchSession: (launchSession) => set({ launchSession }),
 
       setUser: (user) => set({ user }),
 

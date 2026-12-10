@@ -1,54 +1,38 @@
-import pyb1 from '../../assets/audio/place-your-bets-1.mp3';
-import pyb2 from '../../assets/audio/place-your-bets-2.mp3';
-import pyb3 from '../../assets/audio/place-your-bets-3.mp3';
-import bp1 from '../../assets/audio/bet-placed-1.mp3';
-import bp2 from '../../assets/audio/bet-placed-2.mp3';
-import bp3 from '../../assets/audio/bet-placed-3.mp3';
-import nmb1 from '../../assets/audio/no-more-bets-1.mp3';
-import nmb2 from '../../assets/audio/no-more-bets-2.mp3';
-import nmb3 from '../../assets/audio/no-more-bets-3.mp3';
-import pw1 from '../../assets/audio/player-wins-1.mp3';
-import pw2 from '../../assets/audio/player-wins-2.mp3';
-import pw3 from '../../assets/audio/player-wins-3.mp3';
-import bw1 from '../../assets/audio/banker-wins-1.mp3';
-import bw2 from '../../assets/audio/banker-wins-2.mp3';
-import bw3 from '../../assets/audio/banker-wins-3.mp3';
-import tg1 from '../../assets/audio/tie-game-1.mp3';
-import tg2 from '../../assets/audio/tie-game-2.mp3';
+const dealerClipModules = import.meta.glob('../../assets/audio/dealer/*.mp3', {
+  eager: true,
+  import: 'default',
+});
+
+const clipUrls = {};
+Object.entries(dealerClipModules).forEach(([path, url]) => {
+  const name = path.split('/').pop().replace('.mp3', '');
+  clipUrls[name] = url;
+});
 
 let audioCtx = null;
 let lastBetSpokenAt = 0;
 let activeVoiceAudio = null;
-
-const voiceGroups = {
-  placeYourBets: [pyb1, pyb2, pyb3],
-  betPlaced: [bp1, bp2, bp3],
-  noMoreBets: [nmb1, nmb2, nmb3],
-  playerWins: [pw1, pw2, pw3],
-  bankerWins: [bw1, bw2, bw3],
-  tieGame: [tg1, tg2],
-};
+let sequenceToken = 0;
 
 const cycleCursor = {
-  placeYourBets: 0,
-  betPlaced: 0,
-  noMoreBets: 0,
-  playerWins: 0,
-  bankerWins: 0,
-  tieGame: 0,
+  open: 0,
+  closed: 0,
+  bet: 0,
 };
 
 const voiceCache = {};
 
-function getVoiceAudio(src) {
-  if (typeof window === 'undefined' || typeof Audio === 'undefined' || !src) return null;
-  if (!voiceCache[src]) {
+function getVoiceAudio(key) {
+  if (typeof window === 'undefined' || typeof Audio === 'undefined') return null;
+  const src = clipUrls[key];
+  if (!src) return null;
+  if (!voiceCache[key]) {
     const audio = new Audio(src);
     audio.preload = 'auto';
-    audio.volume = 0.92;
-    voiceCache[src] = audio;
+    audio.volume = 0.94;
+    voiceCache[key] = audio;
   }
-  return voiceCache[src];
+  return voiceCache[key];
 }
 
 function getAudioContext() {
@@ -59,53 +43,79 @@ function getAudioContext() {
     audioCtx = new Ctx();
   }
   if (audioCtx.state === 'suspended') {
-    audioCtx.resume().catch(() => {});
+    audioCtx.resume().catch(() => { });
   }
   return audioCtx;
 }
 
 export function unlockDealerAudio() {
   getAudioContext();
-  Object.values(voiceGroups).forEach((group) => {
-    const first = getVoiceAudio(group[0]);
-    if (first && first.readyState === 0) {
-      first.load();
+  ['open-1', 'closed-1', 'bet-1', 'win-player'].forEach((k) => {
+    const a = getVoiceAudio(k);
+    if (a && a.readyState === 0) {
+      a.load();
     }
   });
 }
 
-function playNextInCycle(groupKey, enabled = true, { interrupt = true } = {}) {
-  if (!enabled) return;
-  const list = voiceGroups[groupKey];
-  if (!list || list.length === 0) return;
+function stopActiveVoice() {
+  sequenceToken += 1;
+  if (activeVoiceAudio) {
+    activeVoiceAudio.onended = null;
+    activeVoiceAudio.onerror = null;
+    if (!activeVoiceAudio.paused) {
+      activeVoiceAudio.pause();
+      activeVoiceAudio.currentTime = 0;
+    }
+    activeVoiceAudio = null;
+  }
+}
 
+function playSequence(keys = [], enabled = true, { interrupt = true } = {}) {
+  if (!enabled || !keys || keys.length === 0) return;
   if (!interrupt && activeVoiceAudio && !activeVoiceAudio.paused && !activeVoiceAudio.ended) {
     return;
   }
 
-  const idx = cycleCursor[groupKey] % list.length;
-  cycleCursor[groupKey] = (idx + 1) % list.length;
+  stopActiveVoice();
+  const token = sequenceToken;
 
-  // Warm up the next clip in the cycle for instant playback next round
-  const nextSrc = list[(idx + 1) % list.length];
-  getVoiceAudio(nextSrc);
+  // Pre-warm all clips in this sequence immediately
+  keys.forEach((k) => getVoiceAudio(k));
 
-  const audio = getVoiceAudio(list[idx]);
-  if (!audio) return;
-  try {
-    if (activeVoiceAudio && activeVoiceAudio !== audio && !activeVoiceAudio.paused) {
-      activeVoiceAudio.pause();
-      activeVoiceAudio.currentTime = 0;
+  const playAt = (idx) => {
+    if (token !== sequenceToken || idx >= keys.length) {
+      if (token === sequenceToken) activeVoiceAudio = null;
+      return;
     }
-    audio.currentTime = 0;
-    activeVoiceAudio = audio;
-    const p = audio.play();
-    if (p && typeof p.catch === 'function') {
-      p.catch(() => {});
+    const audio = getVoiceAudio(keys[idx]);
+    if (!audio) {
+      playAt(idx + 1);
+      return;
     }
-  } catch {
-    // Ignore autoplay blocks before first user gesture
-  }
+    try {
+      audio.currentTime = 0;
+      activeVoiceAudio = audio;
+      audio.onended = () => {
+        audio.onended = null;
+        playAt(idx + 1);
+      };
+      audio.onerror = () => {
+        audio.onerror = null;
+        playAt(idx + 1);
+      };
+      const p = audio.play();
+      if (p && typeof p.catch === 'function') {
+        p.catch(() => {
+          activeVoiceAudio = null;
+        });
+      }
+    } catch {
+      activeVoiceAudio = null;
+    }
+  };
+
+  playAt(0);
 }
 
 export function playChipClink(enabled = true) {
@@ -236,24 +246,60 @@ export function announceBetPlaced(enabled = true) {
   const now = Date.now();
   if (now - lastBetSpokenAt < 1800) return;
   lastBetSpokenAt = now;
-  playNextInCycle('betPlaced', enabled, { interrupt: false });
+  const keys = ['bet-1', 'bet-2'];
+  const idx = cycleCursor.bet % keys.length;
+  cycleCursor.bet = (idx + 1) % keys.length;
+  playSequence([keys[idx]], enabled, { interrupt: false });
 }
 
 export function announceBettingOpen(enabled = true) {
-  playNextInCycle('placeYourBets', enabled);
+  const keys = ['open-1', 'open-2'];
+  const idx = cycleCursor.open % keys.length;
+  cycleCursor.open = (idx + 1) % keys.length;
+  playSequence([keys[idx]], enabled, { interrupt: true });
 }
 
 export function announceNoMoreBets(enabled = true) {
-  playNextInCycle('noMoreBets', enabled);
+  const keys = ['closed-1', 'closed-2'];
+  const idx = cycleCursor.closed % keys.length;
+  cycleCursor.closed = (idx + 1) % keys.length;
+  playSequence([keys[idx]], enabled, { interrupt: true });
 }
 
-export function announceRoundResult(result, enabled = true) {
+export function announceRoundResult(roundOrResult, enabled = true) {
+  if (!roundOrResult || !enabled) return;
+  const info =
+    typeof roundOrResult === 'string'
+      ? { result: roundOrResult }
+      : roundOrResult;
+
+  const { result, playerScore, bankerScore, playerNatural, bankerNatural } = info;
   if (!result) return;
-  const key =
-    result === 'PLAYER'
-      ? 'playerWins'
-      : result === 'BANKER'
-      ? 'bankerWins'
-      : 'tieGame';
-  playNextInCycle(key, enabled);
+
+  const sequence = [];
+
+  if (result === 'PLAYER') {
+    if (playerNatural && (playerScore === 8 || playerScore === 9)) {
+      sequence.push(`win-player-nat${playerScore}`);
+    } else {
+      sequence.push('win-player');
+    }
+  } else if (result === 'BANKER') {
+    if (bankerNatural && (bankerScore === 8 || bankerScore === 9)) {
+      sequence.push(`win-banker-nat${bankerScore}`);
+    } else {
+      sequence.push('win-banker');
+    }
+  } else {
+    sequence.push('win-tie');
+  }
+
+  if (typeof playerScore === 'number' && playerScore >= 0 && playerScore <= 9) {
+    sequence.push(`p-${playerScore}`);
+  }
+  if (typeof bankerScore === 'number' && bankerScore >= 0 && bankerScore <= 9) {
+    sequence.push(`b-${bankerScore}`);
+  }
+
+  playSequence(sequence, enabled, { interrupt: true });
 }

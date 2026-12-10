@@ -39,6 +39,11 @@ public class AuthController {
         return ResponseEntity.status(HttpStatus.CREATED).body(authService.createGuestSession());
     }
 
+    @PostMapping("/launch")
+    public ResponseEntity<AuthResponse> launch(@Valid @RequestBody LaunchSessionRequest request) {
+        return ResponseEntity.ok(authService.createLaunchSession(request));
+    }
+
     @GetMapping("/me")
     public ResponseEntity<UserProfileResponse> me(@AuthenticationPrincipal UserPrincipal principal) {
         return ResponseEntity.ok(authService.getProfile(principal.getId()));

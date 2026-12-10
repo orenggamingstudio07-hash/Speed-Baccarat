@@ -31,6 +31,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final long initialDemoBalanceMinor;
+    private OperationsClientService operationsClientService;
 
     public AuthService(
         UserRepository userRepository,
@@ -46,6 +47,11 @@ public class AuthService {
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.initialDemoBalanceMinor = initialDemoBalanceMinor;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setOperationsClientService(OperationsClientService operationsClientService) {
+        this.operationsClientService = operationsClientService;
     }
 
     public AuthResponse register(RegisterRequest request) {
@@ -78,6 +84,68 @@ public class AuthService {
             "Guest " + suffix.toUpperCase(),
             passwordEncoder.encode(java.util.UUID.randomUUID().toString())
         );
+        return issueTokens(user);
+    }
+
+    public AuthResponse createLaunchSession(LaunchSessionRequest request) {
+        String partner = request.partnerCode() != null && !request.partnerCode().isBlank()
+            ? request.partnerCode().trim().toUpperCase().replaceAll("[^A-Z0-9_-]", "")
+            : "OPERATOR";
+        String rawId = request.userId() != null && !request.userId().isBlank()
+            ? request.userId().trim()
+            : (request.username() != null && !request.username().isBlank()
+                ? request.username().trim()
+                : request.token().trim().substring(0, Math.min(12, request.token().trim().length())));
+        String safeKey = (partner + "_" + rawId).toLowerCase().replaceAll("[^a-z0-9_.-]", "_");
+        final String accountKey = safeKey.length() > 48 ? safeKey.substring(0, 48) : safeKey;
+        String email = accountKey + "@launch.local";
+        String display = request.username() != null && !request.username().isBlank()
+            ? request.username().trim()
+            : rawId;
+
+        User user = userRepository.findByEmailIgnoreCase(email)
+            .orElseGet(() -> createPlayerUser(
+                accountKey,
+                email,
+                display,
+                passwordEncoder.encode(java.util.UUID.randomUUID().toString())
+            ));
+
+        boolean dirty = false;
+        if (!display.equals(user.getDisplayName())) {
+            user.setDisplayName(display);
+            dirty = true;
+        }
+        if (!request.token().equals(user.getOperatorToken())) {
+            user.setOperatorToken(request.token().trim());
+            user.setPartnerCode(request.partnerCode());
+            user.setOperatorGid(request.gid());
+            user.setOperatorUserId(request.userId());
+            user.setExtsess(request.extsess());
+            user.setCurrency(request.currency());
+            dirty = true;
+        }
+
+        if (operationsClientService != null && operationsClientService.isEnabled()) {
+            var opsWallet = operationsClientService.fetchInitialBalance(
+                request.token(), request.partnerCode()
+            );
+            if (opsWallet.isPresent()) {
+                if (opsWallet.get().sessionExpired()) {
+                    throw new UnauthorizedException("SESSION_EXPIRED", "Session invalid or expired. Please return to the lobby.");
+                }
+                if (opsWallet.get().status()) {
+                    user.setWalletBalanceMinor(opsWallet.get().balanceMinor());
+                    dirty = true;
+                }
+            }
+        }
+
+        if (dirty) {
+            user.setUpdatedAt(Instant.now());
+            user = userRepository.save(user);
+        }
+
         return issueTokens(user);
     }
 

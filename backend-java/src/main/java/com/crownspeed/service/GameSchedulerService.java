@@ -62,6 +62,9 @@ public class GameSchedulerService {
                 roundService.createNextRound();
             } else if (!latest.isSettled() && latest.getResult() != null) {
                 settlementService.settleRound(latest.getId());
+            } else if (!latest.isSettled() && latest.getResult() == null && latest.getPhase() != GamePhase.BETTING_OPEN) {
+                settlementService.refundRoundBets(latest.getId());
+                roundService.createNextRound();
             }
         } catch (Exception e) {
             log.warn("Round recovery on startup encountered an issue: {}", e.getMessage());

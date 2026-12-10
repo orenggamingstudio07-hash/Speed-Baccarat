@@ -51,6 +51,7 @@ public class SecurityConfig {
                     "/api/v1/auth/login",
                     "/api/v1/auth/refresh",
                     "/api/v1/auth/guest",
+                    "/api/v1/auth/launch",
                     "/api/v1/game/baccarat/state",
                     "/api/v1/game/baccarat/config",
                     "/api/v1/game/baccarat/roadmap",

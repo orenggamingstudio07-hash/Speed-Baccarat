@@ -29,6 +29,12 @@ public class User {
     private long walletVersion;
 
     private boolean active = true;
+    private String operatorToken;
+    private String partnerCode;
+    private String operatorGid;
+    private String operatorUserId;
+    private String extsess;
+    private String currency;
     private Instant createdAt;
     private Instant updatedAt;
 
@@ -58,6 +64,24 @@ public class User {
 
     public boolean isActive() { return active; }
     public void setActive(boolean active) { this.active = active; }
+
+    public String getOperatorToken() { return operatorToken; }
+    public void setOperatorToken(String operatorToken) { this.operatorToken = operatorToken; }
+
+    public String getPartnerCode() { return partnerCode; }
+    public void setPartnerCode(String partnerCode) { this.partnerCode = partnerCode; }
+
+    public String getOperatorGid() { return operatorGid; }
+    public void setOperatorGid(String operatorGid) { this.operatorGid = operatorGid; }
+
+    public String getOperatorUserId() { return operatorUserId; }
+    public void setOperatorUserId(String operatorUserId) { this.operatorUserId = operatorUserId; }
+
+    public String getExtsess() { return extsess; }
+    public void setExtsess(String extsess) { this.extsess = extsess; }
+
+    public String getCurrency() { return currency; }
+    public void setCurrency(String currency) { this.currency = currency; }
 
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }

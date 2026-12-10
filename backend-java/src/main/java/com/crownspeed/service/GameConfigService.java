@@ -17,13 +17,14 @@ public class GameConfigService {
         return gameConfigRepository.findById(GameConfig.DEFAULT_ID)
             .map(cfg -> {
                 if ((cfg.getBettingDurationSeconds() == 18 && cfg.getRevealingSeconds() == 4 && cfg.getResultDisplaySeconds() == 4)
-                    || (cfg.getBettingDurationSeconds() == 10 && cfg.getResultDisplaySeconds() == 1)) {
+                    || (cfg.getBettingDurationSeconds() == 15 && cfg.getResultDisplaySeconds() == 6)
+                    || (cfg.getBettingDurationSeconds() == 10 && (cfg.getResultDisplaySeconds() == 1 || cfg.getResultDisplaySeconds() == 3))) {
                     cfg.setBettingDurationSeconds(10);
                     cfg.setBettingClosedSeconds(1);
                     cfg.setDealingSeconds(2);
                     cfg.setRevealingSeconds(1);
                     cfg.setSettlingSeconds(0);
-                    cfg.setResultDisplaySeconds(3);
+                    cfg.setResultDisplaySeconds(6);
                     return gameConfigRepository.save(cfg);
                 }
                 return cfg;

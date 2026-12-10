@@ -27,7 +27,7 @@ public class GameConfig {
     private int dealingSeconds = 2;
     private int revealingSeconds = 1;
     private int settlingSeconds = 0;
-    private int resultDisplaySeconds = 3;
+    private int resultDisplaySeconds = 6;
 
     private Map<BetType, Long> minimumBetByType = new EnumMap<>(BetType.class);
     private Map<BetType, Long> maximumBetByType = new EnumMap<>(BetType.class);
