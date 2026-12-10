@@ -1,0 +1,2951 @@
+:root {
+  --bg-obsidian: #09070a;
+  --bg-burgundy: #28060d;
+  --bg-crimson: #4a0a14;
+  --emerald: #0d6e4e;
+  --emerald-bright: #10b981;
+  --royal-blue: #143d7a;
+  --royal-blue-bright: #2563eb;
+  --banker-red: #8c1322;
+  --banker-red-bright: #dc2626;
+  --gold: #eab308;
+  --gold-soft: #fde047;
+  --text-light: #f8f5f0;
+  --text-muted: #b8a99a;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: radial-gradient(circle at 50% 0%, #3d0913 0%, #140408 55%, #070507 100%);
+  color: var(--text-light);
+  min-height: 100vh;
+}
+
+.casino-room-bg {
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at 50% 15%, rgba(234, 179, 8, 0.08) 0%, transparent 55%),
+    repeating-linear-gradient(90deg,
+      rgba(74, 10, 20, 0.28) 0px,
+      rgba(74, 10, 20, 0.28) 28px,
+      rgba(20, 4, 8, 0.45) 28px,
+      rgba(20, 4, 8, 0.45) 56px),
+    radial-gradient(circle at 50% 45%, #2b070e 0%, #09070a 85%);
+}
+
+.luxury-panel {
+  background: linear-gradient(160deg, rgba(24, 14, 18, 0.94), rgba(11, 8, 11, 0.97));
+  border: 1px solid rgba(234, 179, 8, 0.32);
+  border-radius: 16px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+}
+
+.gold-btn {
+  background: linear-gradient(135deg, #facc15 0%, #ca8a04 100%);
+  color: #1a0709;
+  border: 1px solid #fef08a;
+  font-weight: 800;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: transform 0.12s ease, filter 0.15s ease;
+}
+
+.gold-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.gold-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ghost-btn {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-light);
+  border: 1px solid rgba(234, 179, 8, 0.28);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.ghost-btn:hover:not(:disabled) {
+  background: rgba(234, 179, 8, 0.14);
+}
+
+.ghost-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Header */
+.game-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 16px;
+  background: rgba(8, 6, 8, 0.95);
+  border-bottom: 1px solid rgba(234, 179, 8, 0.35);
+  position: sticky;
+  top: 0;
+  z-index: 40;
+}
+
+.header-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.brand-title {
+  font-size: 1.05rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: var(--gold-soft);
+  text-transform: uppercase;
+}
+
+.wallet-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #1b1216, #0d090b);
+  border: 1px solid rgba(234, 179, 8, 0.55);
+  font-weight: 800;
+  color: var(--gold-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Main 3-column desktop grid */
+.baccarat-grid {
+  display: grid;
+  grid-template-columns: 260px 1fr 310px;
+  gap: 14px;
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: 14px;
+}
+
+@media (max-width: 1180px) {
+  .baccarat-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Table felt */
+.felt-stage {
+  background: radial-gradient(ellipse at 50% 40%, #115e43 0%, #093a29 65%, #052218 100%);
+  border: 3px solid rgba(234, 179, 8, 0.55);
+  border-radius: 22px;
+  padding: 16px;
+  position: relative;
+  overflow: hidden;
+  box-shadow: inset 0 0 50px rgba(0, 0, 0, 0.65), 0 18px 40px rgba(0, 0, 0, 0.6);
+}
+
+.hands-row {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 12px;
+  align-items: center;
+  margin-top: 10px;
+}
+
+@media (max-width: 640px) {
+  .hands-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.playing-card {
+  width: 64px;
+  height: 92px;
+  border-radius: 10px;
+  background: linear-gradient(160deg, #ffffff 0%, #f3efe6 100%);
+  border: 2px solid #d4af37;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 6px;
+  font-weight: 900;
+  animation: cardReveal 0.35s ease-out;
+}
+
+.playing-card.red {
+  color: #b91c1c;
+}
+
+.playing-card.black {
+  color: #111827;
+}
+
+@keyframes cardReveal {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.92);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Betting Table */
+.bet-table-main {
+  display: grid;
+  grid-template-columns: 1fr 0.75fr 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.bet-table-sides {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+}
+
+@media (max-width: 768px) {
+  .bet-table-main {
+    grid-template-columns: 1fr;
+  }
+
+  .bet-table-sides {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.bet-spot {
+  border-radius: 14px;
+  padding: 12px 10px;
+  text-align: center;
+  cursor: pointer;
+  border: 1.5px solid rgba(234, 179, 8, 0.4);
+  transition: transform 0.12s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.bet-spot:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 0 18px rgba(234, 179, 8, 0.35);
+}
+
+.bet-spot:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.bet-spot.player {
+  background: linear-gradient(160deg, #1d4ed8, #1e3a8a);
+}
+
+.bet-spot.banker {
+  background: linear-gradient(160deg, #b91c1c, #7f1d1d);
+}
+
+.bet-spot.tie {
+  background: linear-gradient(160deg, #059669, #065f46);
+}
+
+.bet-spot.side {
+  background: linear-gradient(160deg, #27151c, #160c10);
+  padding: 9px 6px;
+}
+
+.stake-badge {
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(234, 179, 8, 0.95);
+  color: #1a0709;
+  font-size: 0.72rem;
+  font-weight: 900;
+}
+
+/* Chips */
+.chip-rack {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.chip-btn {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 3px dashed rgba(255, 255, 255, 0.75);
+  font-size: 0.72rem;
+  font-weight: 900;
+  color: #fff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.chip-btn.selected {
+  transform: translateY(-4px) scale(1.1);
+  box-shadow: 0 0 0 3px #fde047, 0 8px 18px rgba(0, 0, 0, 0.6);
+}
+
+/* Roadmaps */
+.bead-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.road-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.65rem;
+  font-weight: 900;
+  color: #fff;
+  position: relative;
+}
+
+.road-dot.PLAYER {
+  background: #2563eb;
+}
+
+.road-dot.BANKER {
+  background: #dc2626;
+}
+
+.road-dot.TIE {
+  background: #10b981;
+}
+
+.big-road-scroll {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+}
+
+.big-road-col {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tie-slash {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  background: #10b981;
+  color: #042f2e;
+  border-radius: 999px;
+  font-size: 0.55rem;
+  padding: 0 3px;
+  font-weight: 900;
+}
+
+/* Result overlay */
+.result-banner {
+  position: absolute;
+  inset: 0;
+  background: rgba(8, 5, 7, 0.72);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 20;
+  backdrop-filter: blur(2px);
+}
+
+/* =========================================================
+   Speed Baccarat Studio Theme (Crimson Felt + White Roads)
+   ========================================================= */
+.sb-table-shell {
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse 72% 65% at 50% 38%, #8f1414 0%, #680b0b 48%, #360505 80%, #140202 100%);
+  color: #f8f5f0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+  overflow-x: hidden;
+}
+
+.sb-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.86) 0%, rgba(0, 0, 0, 0.35) 100%);
+  z-index: 30;
+}
+
+.sb-brand-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.sb-logo-badge {
+  background: linear-gradient(135deg, #f59e0b 0%, #b45309 100%);
+  color: #fff;
+  font-weight: 900;
+  font-size: 0.72rem;
+  line-height: 1.05;
+  padding: 5px 9px;
+  border-radius: 6px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(253, 224, 71, 0.6);
+}
+
+.sb-table-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.sb-table-title {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sb-table-limits {
+  font-size: 0.72rem;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.sb-top-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.sb-user-meta {
+  font-size: 0.7rem;
+  color: rgba(255, 255, 255, 0.78);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sb-icon-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.sb-circle-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.sb-circle-btn:hover {
+  background: rgba(234, 179, 8, 0.25);
+  border-color: #fde047;
+}
+
+.sb-lobby-btn {
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.65);
+  border: 1.5px solid #eab308;
+  color: #fde047;
+  font-weight: 800;
+  font-size: 0.78rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.sb-lobby-btn:hover {
+  background: rgba(234, 179, 8, 0.2);
+}
+
+/* Felt Stage */
+.sb-stage {
+  position: relative;
+  flex: 1;
+  min-height: 235px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 24px 10px;
+}
+
+.sb-felt-rail {
+  position: absolute;
+  top: -28px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 72%;
+  max-width: 920px;
+  height: 54px;
+  border-bottom: 10px solid #a88246;
+  border-radius: 0 0 50% 50%;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+  opacity: 0.85;
+}
+
+.sb-shoe-prop {
+  position: absolute;
+  top: 22px;
+  width: 72px;
+  height: 98px;
+  border-radius: 8px;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.06));
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.48);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.sb-shoe-prop.left {
+  left: 16%;
+  transform: rotate(-10deg);
+}
+
+.sb-shoe-prop.right {
+  right: 16%;
+  transform: rotate(12deg);
+  border-color: rgba(248, 113, 113, 0.65);
+  box-shadow: -4px 10px 24px rgba(239, 68, 68, 0.35), 0 10px 26px rgba(0, 0, 0, 0.5);
+}
+
+.sb-shoe-deck {
+  width: 52px;
+  height: 76px;
+  border-radius: 5px;
+  background: repeating-linear-gradient(45deg,
+      #b91c1c,
+      #b91c1c 3px,
+      #f8fafc 3px,
+      #f8fafc 5px);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+}
+
+@media (max-width: 980px) {
+  .sb-shoe-prop {
+    display: none;
+  }
+}
+
+.sb-felt-heading {
+  font-size: clamp(1.1rem, 2.2vw, 1.65rem);
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: rgba(245, 196, 98, 0.72);
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.sb-stage-cards {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 36px;
+  min-height: 102px;
+  z-index: 5;
+}
+
+.sb-stage-hand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sb-card-rotated {
+  transform: rotate(90deg);
+  margin: 0 12px;
+}
+
+.sb-status-pill {
+  margin-top: 14px;
+  padding: 8px 24px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.9);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  z-index: 6;
+}
+
+.sb-status-pill.open {
+  border-color: rgba(52, 211, 153, 0.7);
+  background: rgba(6, 78, 59, 0.65);
+  color: #ecfdf5;
+}
+
+.sb-result-pill {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 12px 34px;
+  border-radius: 14px;
+  font-size: 1.55rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #fff;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.65);
+  z-index: 15;
+  text-align: center;
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  backdrop-filter: blur(4px);
+}
+
+.sb-result-pill.PLAYER {
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.94), rgba(29, 78, 216, 0.94));
+}
+
+.sb-result-pill.BANKER {
+  background: linear-gradient(135deg, rgba(220, 38, 38, 0.94), rgba(153, 27, 27, 0.94));
+}
+
+.sb-result-pill.TIE {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.94), rgba(4, 120, 87, 0.94));
+}
+
+/* Left floating stats/winners overlay */
+.sb-left-overlay {
+  position: absolute;
+  left: 16px;
+  top: 12px;
+  width: 210px;
+  font-size: 0.74rem;
+  color: rgba(255, 255, 255, 0.88);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+  pointer-events: none;
+  z-index: 6;
+}
+
+@media (max-width: 1120px) {
+  .sb-left-overlay {
+    display: none;
+  }
+}
+
+/* Bottom 3-Column Studio HUD */
+.sb-bottom-hud {
+  display: grid;
+  grid-template-columns: 280px minmax(430px, 600px) 300px;
+  align-items: end;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 6px 14px 12px;
+  z-index: 20;
+}
+
+@media (max-width: 1180px) {
+  .sb-bottom-hud {
+    grid-template-columns: 1fr;
+    align-items: stretch;
+  }
+}
+
+/* Left Bead Road + Balance */
+.sb-left-hud {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sb-white-board {
+  background: #ffffff;
+  border-radius: 10px;
+  padding: 5px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+
+.sb-bead-matrix {
+  display: grid;
+  grid-template-rows: repeat(6, 18px);
+  grid-auto-flow: column;
+  grid-auto-columns: 18px;
+  gap: 1px;
+  background: #e5e7eb;
+  border: 1px solid #d1d5db;
+  overflow-x: auto;
+}
+
+.sb-bead-cell {
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sb-bead-dot {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  font-size: 0.58rem;
+  font-weight: 900;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sb-bead-dot.PLAYER {
+  background: #2563eb;
+}
+
+.sb-bead-dot.BANKER {
+  background: #dc2626;
+}
+
+.sb-bead-dot.TIE {
+  background: #16a34a;
+}
+
+.sb-balance-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: rgba(15, 5, 6, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.sb-balance-cell {
+  padding: 6px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.sb-balance-cell+.sb-balance-cell {
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.sb-balance-label {
+  font-size: 0.62rem;
+  color: rgba(255, 255, 255, 0.68);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.sb-balance-value {
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Center Betting Grid (Score Badges + Side Columns + Main Boxes) */
+.sb-center-hud {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.sb-score-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 76px 1fr 78px 1fr 76px;
+  gap: 4px;
+  align-items: center;
+}
+
+.sb-score-box {
+  justify-self: center;
+  width: 38px;
+  height: 36px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  font-weight: 900;
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+}
+
+.sb-score-box.player {
+  background: #1d4ed8;
+}
+
+.sb-score-box.banker {
+  background: #991b1b;
+}
+
+.sb-bet-layout {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 76px 1fr 76px;
+  gap: 5px;
+  align-items: stretch;
+}
+
+.sb-side-col {
+  display: grid;
+  grid-template-rows: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.sb-side-btn {
+  background: rgba(16, 6, 8, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 6px;
+  color: #fff;
+  padding: 5px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  cursor: pointer;
+  position: relative;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.sb-side-btn:hover:not(:disabled) {
+  border-color: #fde047;
+  background: rgba(40, 12, 16, 0.85);
+}
+
+.sb-side-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.sb-side-btn.active {
+  background: rgba(29, 78, 216, 0.75);
+  border-color: #93c5fd;
+}
+
+.sb-main-arena {
+  display: grid;
+  grid-template-columns: 1fr 74px 1fr;
+  background: rgba(0, 0, 0, 0.35);
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  min-height: 150px;
+}
+
+.sb-main-btn {
+  border: none;
+  color: #fff;
+  padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  position: relative;
+  transition: filter 0.15s ease, background 0.2s ease;
+}
+
+.sb-main-btn:disabled {
+  cursor: not-allowed;
+}
+
+.sb-main-btn.player {
+  background: linear-gradient(180deg, #0b1c47 0%, #071330 100%);
+  border-right: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.sb-main-btn.player.winner,
+.sb-main-btn.player:hover:not(:disabled) {
+  background: linear-gradient(180deg, #1d4ed8 0%, #1e40af 100%);
+}
+
+.sb-main-btn.tie {
+  background: linear-gradient(180deg, #07321d 0%, #041f12 100%);
+}
+
+.sb-main-btn.tie.winner,
+.sb-main-btn.tie:hover:not(:disabled) {
+  background: linear-gradient(180deg, #059669 0%, #065f46 100%);
+}
+
+.sb-main-btn.banker {
+  background: linear-gradient(180deg, #42090d 0%, #2b0508 100%);
+  border-left: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.sb-main-btn.banker.winner,
+.sb-main-btn.banker:hover:not(:disabled) {
+  background: linear-gradient(180deg, #dc2626 0%, #991b1b 100%);
+}
+
+.sb-box-cards {
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+  align-items: center;
+  min-height: 52px;
+}
+
+.sb-mini-card {
+  width: 34px;
+  height: 48px;
+  border-radius: 4px;
+  background: #fff;
+  border: 1px solid #d1d5db;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px;
+  font-size: 0.68rem;
+  font-weight: 900;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+}
+
+.sb-mini-card.red {
+  color: #dc2626;
+}
+
+.sb-mini-card.black {
+  color: #111827;
+}
+
+.sb-controls-strip {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  background: rgba(12, 4, 5, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  padding: 5px 10px;
+}
+
+/* Right Big Road + Stats */
+.sb-right-hud {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sb-road-stats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.62);
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.sb-stat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sb-stat-dot {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  font-size: 0.55rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+}
+
+.sb-bigroad-matrix {
+  display: flex;
+  gap: 1px;
+  background: #e5e7eb;
+  border: 1px solid #d1d5db;
+  overflow-x: auto;
+  min-height: 96px;
+}
+
+.sb-bigroad-col {
+  display: grid;
+  grid-template-rows: repeat(6, 15px);
+  gap: 1px;
+  min-width: 15px;
+}
+
+.sb-bigroad-cell {
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.sb-hollow-ring {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2.5px solid #2563eb;
+  position: relative;
+}
+
+.sb-hollow-ring.BANKER {
+  border-color: #dc2626;
+}
+
+.sb-hollow-ring.TIE {
+  border-color: #16a34a;
+}
+
+.sb-derived-strip {
+  margin-top: 3px;
+  display: flex;
+  gap: 2px;
+  border-top: 1px solid #d1d5db;
+  padding-top: 3px;
+  min-height: 22px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.sb-derived-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.sb-controls-strip .chip-rack {
+  margin-top: 0;
+  gap: 5px;
+}
+
+.sb-controls-strip .chip-btn {
+  width: 38px;
+  height: 38px;
+  font-size: 0.65rem;
+  border-width: 2.5px;
+}
+
+/* Exact Reference Polish: Side-bet colors, Tie arch, Chip bar & No-Comm pill */
+.sb-side-btn.blue {
+  background: linear-gradient(180deg, rgba(16, 42, 112, 0.88), rgba(10, 26, 70, 0.92));
+  border-color: rgba(96, 165, 250, 0.35);
+}
+
+.sb-side-btn.blue.betting {
+  background: linear-gradient(180deg, #1d4ed8, #1e40af);
+}
+
+.sb-side-btn.red {
+  background: linear-gradient(180deg, rgba(110, 14, 22, 0.88), rgba(68, 8, 14, 0.92));
+  border-color: rgba(248, 113, 113, 0.35);
+}
+
+.sb-side-btn.red.betting {
+  background: linear-gradient(180deg, #b91c1c, #991b1b);
+}
+
+.sb-side-btn.bronze {
+  background: linear-gradient(180deg, rgba(92, 54, 26, 0.88), rgba(58, 34, 16, 0.92));
+  border-color: rgba(217, 119, 6, 0.35);
+}
+
+.sb-side-btn.bronze.betting {
+  background: linear-gradient(180deg, #a16227, #784418);
+}
+
+.sb-main-btn.tie {
+  border-radius: 18px 18px 0 0;
+  border-top: 1.5px solid rgba(255, 255, 255, 0.28);
+  border-left: 1px solid rgba(255, 255, 255, 0.22);
+  border-right: 1px solid rgba(255, 255, 255, 0.22);
+  margin-top: 6px;
+}
+
+.sb-bet-dist {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.64rem;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.sb-dist-bar-wrap {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.sb-dist-track {
+  flex: 1;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+
+.sb-dist-fill {
+  height: 100%;
+  border-radius: 999px;
+}
+
+.sb-controls-strip {
+  background: transparent;
+  border: none;
+  padding: 4px 0 0;
+  justify-content: center;
+  gap: 10px;
+}
+
+.sb-round-action {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.52);
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.sb-round-action:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.sb-predict-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.65rem;
+  font-weight: 800;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+.sb-predict-pill.player {
+  background: rgba(29, 78, 216, 0.5);
+  border-color: rgba(96, 165, 250, 0.55);
+}
+
+.sb-predict-pill.banker {
+  background: rgba(185, 28, 28, 0.5);
+  border-color: rgba(248, 113, 113, 0.55);
+}
+
+.sb-nocomm-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  font-size: 0.62rem;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* =========================================================
+   3D Acrylic Shoes, Red LED Scanner, Dealer Hands & 1-by-1 Deal
+   ========================================================= */
+.sb-discard-tray {
+  position: absolute;
+  left: 7%;
+  top: 14px;
+  width: 82px;
+  height: 112px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.08));
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  box-shadow: inset 0 0 12px rgba(255, 255, 255, 0.18), 0 14px 28px rgba(0, 0, 0, 0.55);
+  transform: rotate(-8deg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.sb-card-back {
+  width: 56px;
+  height: 82px;
+  border-radius: 5px;
+  background-color: #ffffff;
+  background-image:
+    radial-gradient(#1e3a8a 1px, transparent 1px),
+    radial-gradient(#1e3a8a 1px, #ffffff 1px);
+  background-size: 6px 6px;
+  background-position: 0 0, 3px 3px;
+  border: 2px solid #ffffff;
+  box-shadow: 0 3px 0 #cbd5e1, 0 6px 0 #94a3b8, 0 8px 14px rgba(0, 0, 0, 0.5);
+}
+
+.sb-deal-shoe {
+  position: absolute;
+  right: 7%;
+  top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transform: rotate(-16deg);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.sb-shoe-led {
+  width: 14px;
+  height: 58px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #ff6b6b 0%, #ef4444 50%, #991b1b 100%);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  box-shadow: 0 0 18px rgba(239, 68, 68, 0.9), 0 0 34px rgba(239, 68, 68, 0.5);
+}
+
+.sb-shoe-housing {
+  width: 102px;
+  height: 78px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.32), rgba(255, 255, 255, 0.08));
+  border: 1.5px solid rgba(255, 255, 255, 0.5);
+  box-shadow: inset 0 0 14px rgba(255, 255, 255, 0.22), 0 14px 28px rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  padding: 6px;
+  gap: 4px;
+}
+
+.sb-shoe-stack {
+  width: 44px;
+  height: 62px;
+  border-radius: 4px;
+  background-color: #ffffff;
+  background-image:
+    radial-gradient(#1e3a8a 1px, transparent 1px),
+    radial-gradient(#1e3a8a 1px, #ffffff 1px);
+  background-size: 5px 5px;
+  background-position: 0 0, 2.5px 2.5px;
+  border: 2px solid #fff;
+  box-shadow: 2px 0 0 #e2e8f0, 4px 0 0 #cbd5e1;
+}
+
+@media (max-width: 980px) {
+
+  .sb-discard-tray,
+  .sb-deal-shoe,
+  .sb-dealer-hands {
+    display: none;
+  }
+}
+
+.sb-dealer-hands {
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 340px;
+  height: 115px;
+  pointer-events: none;
+  z-index: 8;
+}
+
+.sb-hand-left {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: 90px 0px;
+}
+
+.sb-hand-right {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: 250px 0px;
+}
+
+.sb-hand-right.dealing-player {
+  transform: translate(-72px, 28px) rotate(12deg);
+}
+
+.sb-hand-right.dealing-banker {
+  transform: translate(-10px, 28px) rotate(-6deg);
+}
+
+.sb-hand-right.dealing-shoe {
+  transform: translate(56px, 6px) rotate(-18deg);
+}
+
+.sb-deal-card-enter {
+  animation: dealFromShoe 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes dealFromShoe {
+  0% {
+    opacity: 0;
+    transform: translate(150px, -65px) scale(0.72) rotate(14deg);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1) rotate(0deg);
+  }
+}
+
+.sb-casino-card {
+  width: 60px;
+  height: 86px;
+  border-radius: 7px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.48);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 4px 6px;
+  font-weight: 900;
+  position: relative;
+  user-select: none;
+}
+
+.sb-casino-card.red {
+  color: #dc2626;
+}
+
+.sb-casino-card.black {
+  color: #111827;
+}
+
+.sb-card-corner {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+.sb-card-corner.bottom {
+  transform: rotate(180deg);
+}
+
+.sb-card-barcode {
+  align-self: center;
+  width: 24px;
+  height: 12px;
+  background: repeating-linear-gradient(90deg,
+      rgba(100, 116, 139, 0.55) 0px,
+      rgba(100, 116, 139, 0.55) 1.5px,
+      transparent 1.5px,
+      transparent 3px);
+  opacity: 0.65;
+}
+
+/* Player 3rd card sits rotated on the far left, Banker 3rd card on the far right */
+.sb-stage-hand.player-hand {
+  flex-direction: row-reverse;
+}
+
+.sb-card-corner {
+  font-size: 1.22rem;
+  font-weight: 900;
+  justify-content: space-between;
+}
+
+.sb-round-action {
+  border-radius: 10px;
+  width: 38px;
+  height: 38px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+/* Proper horizontal 3rd card layout box & bottom alignment */
+.sb-stage-hand {
+  align-items: flex-end;
+}
+
+.sb-stage-hand.player-hand .sb-card-rotated {
+  transform: rotate(-90deg) translateX(-13px);
+  margin: 0 18px;
+}
+
+.sb-stage-hand.banker-hand .sb-card-rotated {
+  transform: rotate(90deg) translateX(13px);
+  margin: 0 18px;
+}
+
+.sb-mini-card.rotated {
+  transform: rotate(90deg) translateX(7px);
+  margin: 0 9px;
+}
+
+/* Exact Landscape Wrapper Slots for 3rd Card (Stage + Bet Boxes) & Green Tie Score */
+.sb-score-box.tie {
+  background: #16a34a;
+}
+
+.sb-card-landscape-slot {
+  width: 86px;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sb-card-landscape-slot.player .sb-casino-card {
+  transform: rotate(-90deg);
+}
+
+.sb-card-landscape-slot.banker .sb-casino-card {
+  transform: rotate(90deg);
+}
+
+.sb-mini-landscape-slot {
+  width: 48px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sb-mini-landscape-slot.player .sb-mini-card {
+  transform: rotate(-90deg);
+}
+
+.sb-mini-landscape-slot.banker .sb-mini-card {
+  transform: rotate(90deg);
+}
+
+/* Bring discard tray & dealing shoe closer inward + detailed dealer hand animation */
+.sb-discard-tray {
+  left: clamp(24px, 16%, 230px);
+  top: 18px;
+}
+
+.sb-deal-shoe {
+  right: clamp(24px, 16%, 230px);
+  top: 16px;
+}
+
+.sb-dealer-hands {
+  width: 460px;
+  height: 150px;
+  top: -8px;
+  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.45));
+}
+
+.sb-hand-left {
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: 120px 0px;
+}
+
+.sb-hand-left.guiding {
+  transform: translate(-18px, 14px) rotate(6deg);
+}
+
+.sb-hand-right {
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: 340px 0px;
+}
+
+.sb-hand-right.dealing-shoe {
+  transform: translate(92px, -4px) rotate(-16deg);
+}
+
+.sb-hand-right.dealing-player {
+  transform: translate(-115px, 44px) rotate(12deg);
+}
+
+.sb-hand-right.dealing-banker {
+  transform: translate(-22px, 44px) rotate(-4deg);
+}
+
+/* Realistic Shoe Card Extraction & Open-Palm Presentation Poses */
+.sb-shoe-sliding-card {
+  position: absolute;
+  left: -28px;
+  top: 10px;
+  width: 42px;
+  height: 58px;
+  border-radius: 4px;
+  background-color: #ffffff;
+  background-image:
+    radial-gradient(#1e3a8a 1px, transparent 1px),
+    radial-gradient(#1e3a8a 1px, #ffffff 1px);
+  background-size: 5px 5px;
+  background-position: 0 0, 2.5px 2.5px;
+  border: 2px solid #ffffff;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.55);
+  animation: slideOutOfShoe 0.28s ease-out forwards;
+  z-index: 4;
+}
+
+@keyframes slideOutOfShoe {
+  0% {
+    transform: translateX(34px) scale(0.92);
+    opacity: 0.4;
+  }
+
+  100% {
+    transform: translateX(-16px) scale(1);
+    opacity: 1;
+  }
+}
+
+.sb-hand-left.presenting {
+  transform: translate(-10px, 16px) rotate(-14deg);
+}
+
+.sb-hand-right.presenting {
+  transform: translate(10px, 16px) rotate(14deg);
+}
+
+/* Slower, smoother shoe pull + hand glide + card placement */
+.sb-hand-right {
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sb-shoe-sliding-card {
+  animation: slideOutOfShoe 0.34s ease-out forwards;
+}
+
+.sb-deal-card-enter {
+  animation: dealFromShoe 0.44s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Image-based Dealer Hands */
+.sb-dealer-hands {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 0 38px;
+}
+
+.sb-hand-img {
+  width: 96px;
+  height: auto;
+  user-select: none;
+  pointer-events: none;
+}
+
+.sb-hand-img.left {
+  transform-origin: top center;
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sb-hand-img.left.guiding {
+  transform: translate(-18px, 14px) rotate(6deg);
+}
+
+.sb-hand-img.left.presenting {
+  transform: translate(-16px, 14px) rotate(-14deg);
+}
+
+.sb-hand-right-wrap {
+  position: relative;
+  transform-origin: top center;
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sb-hand-right-wrap.dealing-shoe {
+  transform: translate(94px, -2px) rotate(-18deg);
+}
+
+.sb-hand-right-wrap.dealing-player {
+  transform: translate(-122px, 42px) rotate(12deg);
+}
+
+.sb-hand-right-wrap.dealing-banker {
+  transform: translate(-24px, 42px) rotate(-4deg);
+}
+
+.sb-hand-right-wrap.presenting {
+  transform: translate(16px, 14px) rotate(14deg);
+}
+
+.sb-held-card-back {
+  position: absolute;
+  left: 24px;
+  top: 98px;
+  width: 34px;
+  height: 48px;
+  border-radius: 4px;
+  background-color: #ffffff;
+  background-image:
+    radial-gradient(#1e3a8a 1px, transparent 1px),
+    radial-gradient(#1e3a8a 1px, #ffffff 1px);
+  background-size: 5px 5px;
+  background-position: 0 0, 2.5px 2.5px;
+  border: 2px solid #ffffff;
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.45);
+  transform: rotate(-10deg);
+}
+
+/* Two-hand coordinated card placement & 3D flip onto the table */
+.sb-stage-cards {
+  perspective: 900px;
+}
+
+.sb-hand-img.left.guiding-player {
+  transform: translate(34px, 46px) rotate(-14deg);
+}
+
+.sb-hand-img.left.guiding-banker {
+  transform: translate(118px, 46px) rotate(-22deg);
+}
+
+.sb-hand-right-wrap.dealing-player {
+  transform: translate(-112px, 46px) rotate(16deg);
+}
+
+.sb-hand-right-wrap.dealing-banker {
+  transform: translate(-24px, 46px) rotate(4deg);
+}
+
+@keyframes dealPlaceFlip {
+  0% {
+    opacity: 0;
+    transform: translateY(-28px) scale(0.86) rotateY(75deg);
+  }
+
+  55% {
+    opacity: 1;
+    transform: translateY(-4px) scale(1.03) rotateY(12deg);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotateY(0deg);
+  }
+}
+
+.sb-deal-card-enter {
+  animation: dealPlaceFlip 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Fit-to-screen desktop viewport locking without vertical scroll */
+@media (min-width: 1181px) {
+  .sb-table-shell {
+    height: 100vh;
+    max-height: 100vh;
+    overflow: hidden;
+  }
+}
+
+.sb-bottom-hud {
+  padding: 4px 14px 10px;
+  flex-shrink: 0;
+}
+
+/* Solid deep-black top navbar */
+.sb-topbar {
+  background: #070506;
+  border-bottom: 1px solid rgba(234, 179, 8, 0.35);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.75);
+}
+
+/* Smooth 1-by-1 mini card reveal in bet boxes */
+.sb-mini-card {
+  animation: dhsMiniPop 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes dhsMiniPop {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.85);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Score badge pop animation as each card updates the total */
+.sb-score-box {
+  animation: sbScorePop 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes sbScorePop {
+  0% {
+    transform: scale(0.84);
+  }
+
+  65% {
+    transform: scale(1.1);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* =========================================================
+   Mobile Responsive Layout (<= 768px)
+   ========================================================= */
+.sb-mobile-chip-picker,
+.sb-mobile-footer {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .sb-table-shell {
+    height: auto;
+    min-height: 100vh;
+    overflow-x: hidden;
+    background-size: 100% auto !important;
+  }
+
+  .sb-topbar {
+    padding: 6px 10px;
+  }
+
+  .sb-logo-badge {
+    display: none;
+  }
+
+  .sb-table-title {
+    font-size: 0.78rem;
+  }
+
+  .sb-table-limits {
+    font-size: 0.64rem;
+  }
+
+  .sb-circle-btn {
+    width: 28px;
+    height: 28px;
+  }
+
+  .sb-lobby-btn {
+    padding: 4px 10px;
+    font-size: 0.7rem;
+  }
+
+  .sb-bottom-hud {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    padding: 6px 8px 64px;
+    align-items: start;
+  }
+
+  /* Place Roadmaps side-by-side at top of bottom HUD on mobile */
+  .sb-right-hud {
+    grid-column: 1 / 2;
+    grid-row: 1;
+  }
+
+  .sb-left-hud {
+    grid-column: 2 / 3;
+    grid-row: 1;
+  }
+
+  .sb-left-hud .sb-balance-bar {
+    display: none;
+  }
+
+  .sb-bead-matrix {
+    grid-template-rows: repeat(6, 15px);
+    grid-auto-columns: 15px;
+  }
+
+  .sb-bead-dot {
+    width: 12px;
+    height: 12px;
+    font-size: 0.5rem;
+  }
+
+  .sb-road-stats {
+    font-size: 0.62rem;
+    padding: 3px 5px;
+    flex-wrap: wrap;
+  }
+
+  .sb-predict-pill {
+    display: none;
+  }
+
+  /* Betting Grid full width below roadmaps */
+  .sb-center-hud {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  /* Stack side bets cleanly above main Player/Tie/Banker boxes on mobile */
+  .sb-bet-layout {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto auto;
+    gap: 5px;
+  }
+
+  .sb-side-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto auto;
+    gap: 4px;
+  }
+
+  .sb-side-col .sb-side-btn.bet-perfect_pair {
+    grid-column: 1 / 3;
+    grid-row: 1;
+    padding: 7px 6px;
+  }
+
+  .sb-side-col .sb-side-btn.bet-either_pair {
+    grid-column: 3 / 5;
+    grid-row: 1;
+    padding: 7px 6px;
+  }
+
+  .sb-main-arena {
+    grid-column: 1 / -1;
+    min-height: 128px;
+    grid-template-columns: 1fr 68px 1fr;
+  }
+
+  .sb-score-row {
+    grid-template-columns: 1fr 68px 1fr;
+  }
+
+  .sb-score-row>div:first-child,
+  .sb-score-row>div:last-child {
+    display: none;
+  }
+
+  /* Sticky mobile chip bar + expandable fan */
+  .sb-desktop-chips {
+    display: none;
+  }
+
+  .sb-controls-strip {
+    justify-content: space-around;
+    padding: 6px 8px;
+  }
+
+  .sb-mobile-chip-picker {
+    display: flex;
+    position: relative;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .sb-mobile-active-chip {
+    width: 48px;
+    height: 48px;
+    font-size: 0.78rem;
+    z-index: 45;
+  }
+
+  .sb-mobile-chip-fan {
+    position: absolute;
+    bottom: 22px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 280px;
+    height: 155px;
+    border-radius: 160px 160px 0 0;
+    background: radial-gradient(circle at 50% 100%, rgba(35, 6, 8, 0.96), rgba(14, 4, 5, 0.96));
+    border: 1.5px solid rgba(234, 179, 8, 0.45);
+    box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.75);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 40;
+  }
+
+  .sb-fan-chip {
+    position: absolute;
+    bottom: 12px;
+    width: 40px;
+    height: 40px;
+    font-size: 0.65rem;
+    border-width: 2px;
+  }
+
+  .sb-mobile-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 6px 14px;
+    background: rgba(8, 3, 4, 0.94);
+    border-top: 1px solid rgba(234, 179, 8, 0.35);
+    z-index: 35;
+  }
+}
+
+/* Exact Mobile 2-4-3 Bet Grid + Zero Horizontal Overflow */
+@media (max-width: 768px) {
+  .sb-bottom-hud {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    width: 100%;
+    max-width: 100vw;
+    box-sizing: border-box;
+  }
+
+  .sb-left-hud,
+  .sb-right-hud,
+  .sb-center-hud,
+  .sb-white-board {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .sb-bet-layout {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: auto auto auto;
+    gap: 4px;
+    width: 100%;
+  }
+
+  .sb-side-col {
+    display: contents;
+  }
+
+  .sb-side-btn.bet-perfect_pair {
+    grid-column: 1 / 3;
+    grid-row: 1;
+    padding: 7px 6px;
+  }
+
+  .sb-side-btn.bet-either_pair {
+    grid-column: 3 / 5;
+    grid-row: 1;
+    padding: 7px 6px;
+  }
+
+  .sb-side-btn.bet-player_pair {
+    grid-column: 1 / 2;
+    grid-row: 2;
+    padding: 6px 3px;
+  }
+
+  .sb-side-btn.bet-player_bonus {
+    grid-column: 2 / 3;
+    grid-row: 2;
+    padding: 6px 3px;
+  }
+
+  .sb-side-btn.bet-banker_bonus {
+    grid-column: 3 / 4;
+    grid-row: 2;
+    padding: 6px 3px;
+  }
+
+  .sb-side-btn.bet-banker_pair {
+    grid-column: 4 / 5;
+    grid-row: 2;
+    padding: 6px 3px;
+  }
+
+  .sb-main-arena {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    width: 100%;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr) 70px minmax(0, 1fr);
+    min-height: 122px;
+  }
+
+  .sb-score-row {
+    grid-template-columns: minmax(0, 1fr) 70px minmax(0, 1fr);
+  }
+}
+
+/* Put betting grid first on mobile and roadmaps section below it */
+@media (max-width: 768px) {
+  .sb-center-hud {
+    grid-row: 1;
+  }
+
+  .sb-right-hud,
+  .sb-left-hud {
+    grid-row: 2;
+  }
+}
+
+/* Symmetrical centered controls strip + chip fan dome */
+.sb-controls-left,
+.sb-controls-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: 768px) {
+  .sb-controls-strip {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    width: 100%;
+    padding: 6px 10px;
+  }
+
+  .sb-controls-left {
+    justify-self: start;
+  }
+
+  .sb-controls-right {
+    justify-self: end;
+  }
+
+  .sb-mobile-chip-fan {
+    width: 300px;
+    height: 168px;
+    bottom: 24px;
+  }
+
+  .sb-fan-chip {
+    left: 50%;
+    margin-left: -20px;
+    bottom: 14px;
+  }
+}
+
+/* Exact Reference Corner Radii & Arched Center TIE */
+@media (max-width: 768px) {
+  .sb-side-btn.bet-perfect_pair {
+    border-radius: 12px 4px 4px 4px;
+  }
+
+  .sb-side-btn.bet-either_pair {
+    border-radius: 4px 12px 4px 4px;
+  }
+
+  .sb-side-btn.bet-player_pair,
+  .sb-side-btn.bet-player_bonus,
+  .sb-side-btn.bet-banker_bonus,
+  .sb-side-btn.bet-banker_pair {
+    border-radius: 4px;
+  }
+
+  .sb-main-arena {
+    border-radius: 4px 4px 12px 12px;
+    overflow: visible;
+  }
+
+  .sb-main-btn.player {
+    border-radius: 4px 0 0 12px;
+  }
+
+  .sb-main-btn.banker {
+    border-radius: 0 4px 12px 0;
+  }
+
+  .sb-main-btn.tie {
+    border-radius: 22px 22px 0 0;
+    margin-top: 10px;
+    z-index: 2;
+  }
+
+  .sb-peek-chip {
+    position: absolute;
+    width: 38px;
+    height: 38px;
+    font-size: 0.62rem;
+    border-width: 2px;
+    opacity: 0.85;
+    pointer-events: none;
+  }
+
+  .sb-peek-chip.left {
+    transform: translateX(-20px);
+    z-index: 41;
+  }
+
+  .sb-peek-chip.right {
+    transform: translateX(20px);
+    z-index: 41;
+  }
+}
+
+/* Keep button labels and colors crisp and readable even when betting is closed */
+.sb-side-btn:disabled,
+.sb-main-btn:disabled {
+  opacity: 0.92;
+}
+
+.sb-side-btn>span,
+.sb-main-btn {
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+/* Wider center TIE column on desktop and mobile */
+.sb-main-arena {
+  grid-template-columns: 1fr 104px 1fr;
+}
+
+.sb-score-row {
+  grid-template-columns: 76px 1fr 104px 1fr 76px;
+}
+
+@media (max-width: 768px) {
+  .sb-main-arena {
+    grid-template-columns: minmax(0, 1fr) 96px minmax(0, 1fr);
+  }
+
+  .sb-score-row {
+    grid-template-columns: minmax(0, 1fr) 96px minmax(0, 1fr);
+  }
+}
+
+/* Interlocked curved PLAYER / BANKER lip hugging the TIE arch */
+.sb-main-arena {
+  background: transparent;
+  border: none;
+  overflow: visible;
+  gap: 0;
+}
+
+.sb-main-btn.player {
+  z-index: 1;
+  margin-right: -48px;
+  padding-right: 56px;
+  border-right: none;
+  border-radius: 6px 0 0 12px;
+}
+
+.sb-main-btn.banker {
+  z-index: 1;
+  margin-left: -48px;
+  padding-left: 56px;
+  border-left: none;
+  border-radius: 0 6px 12px 0;
+}
+
+.sb-main-btn.tie {
+  z-index: 3;
+  margin-top: 12px;
+  border-radius: 26px 26px 0 0;
+  border-top: 1.5px solid rgba(134, 239, 172, 0.45);
+  border-left: 1px solid rgba(134, 239, 172, 0.35);
+  border-right: 1px solid rgba(134, 239, 172, 0.35);
+  box-shadow: 0 0 0 4px #450709;
+}
+
+/* Score badge & cards aligned neatly inside PLAYER and BANKER buttons */
+.sb-inner-hand {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 4px;
+}
+
+.sb-inner-hand.player {
+  align-items: flex-end;
+}
+
+.sb-inner-hand.banker {
+  align-items: flex-start;
+}
+
+.sb-score-box.sb-inner-score {
+  width: 32px;
+  height: 30px;
+  font-size: 1.05rem;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.sb-score-box.sb-inner-score.tie {
+  background: #16a34a;
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+/* Clip TIE seam flush at the bottom with no brown overhang */
+.sb-main-arena {
+  overflow: hidden !important;
+}
+
+.sb-main-btn.tie {
+  box-shadow: 0 0 0 3px rgba(12, 4, 5, 0.88);
+  border-bottom: none;
+}
+
+/* Lock main arena height so buttons never resize when cards/scores appear, and fix 3rd mini-card rotation */
+.sb-main-arena {
+  height: 154px;
+}
+
+.sb-box-cards {
+  min-height: 42px;
+}
+
+.sb-mini-card {
+  animation: none;
+  width: 28px;
+  height: 40px;
+  font-size: 0.62rem;
+}
+
+.sb-mini-landscape-slot {
+  width: 40px;
+  height: 28px;
+}
+
+.sb-box-cards>div {
+  animation: dhsMiniPop 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sb-inner-hand {
+  gap: 3px;
+  margin-top: 2px;
+}
+
+.sb-score-box.sb-inner-score {
+  width: 26px;
+  height: 24px;
+  font-size: 0.9rem;
+}
+
+@media (max-width: 768px) {
+  .sb-main-arena {
+    height: 130px;
+    min-height: 130px;
+  }
+
+  .sb-main-btn {
+    padding: 8px 6px;
+  }
+}
+
+/* Winner glow on PLAYER BONUS (Player win) & BANKER BONUS (Banker win) */
+.sb-side-btn.blue.winner {
+  background: linear-gradient(180deg, #2563eb, #1d4ed8);
+  border-color: #93c5fd;
+  box-shadow: 0 0 18px rgba(59, 130, 246, 0.85);
+}
+
+.sb-side-btn.red.winner {
+  background: linear-gradient(180deg, #dc2626, #b91c1c);
+  border-color: #fca5a5;
+  box-shadow: 0 0 18px rgba(239, 68, 68, 0.85);
+}
+
+/* Crisp, bold mini-card typography & clean native landscape 3rd mini-card */
+.sb-mini-card {
+  width: 30px;
+  height: 42px;
+  border-radius: 5px;
+  padding: 2px;
+  justify-content: center;
+  gap: 2px;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+}
+
+.sb-mini-card.landscape {
+  width: 42px;
+  height: 30px;
+  flex-direction: row;
+  gap: 3px;
+}
+
+.sb-mini-rank {
+  font-size: 0.88rem;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.sb-mini-suit {
+  font-size: 0.92rem;
+  line-height: 1;
+}
+
+/* Reference-matched wide semi-circular chip fan dome */
+@media (max-width: 768px) {
+  .sb-mobile-chip-fan {
+    width: 340px;
+    height: 248px;
+    bottom: -14px;
+    border-radius: 170px 170px 20px 20px;
+    background: radial-gradient(circle at 50% 82%, rgba(56, 8, 10, 0.94), rgba(20, 4, 5, 0.94));
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: 0 -14px 36px rgba(0, 0, 0, 0.78);
+  }
+
+  .sb-fan-chip {
+    width: 44px;
+    height: 44px;
+    margin-left: -22px;
+    bottom: 42px;
+    font-size: 0.7rem;
+  }
+
+  .sb-mobile-active-chip {
+    width: 56px;
+    height: 56px;
+    font-size: 0.85rem;
+    box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.12), 0 8px 20px rgba(0, 0, 0, 0.65);
+  }
+}
+
+/* Seamless crimson velvet background transition below the table image on mobile */
+@media (max-width: 768px) {
+  .sb-table-shell {
+    background-color: #3c0608 !important;
+    background-size: 100% auto !important;
+    box-shadow: inset 0 -180px 140px #220304;
+  }
+
+  .dhs-stage {
+    box-shadow: inset 0 -28px 26px -10px #3c0608 !important;
+  }
+}
+
+/* Mobile 1-Screen Fit (100dvh, zero vertical scroll) */
+@media (max-width: 768px) {
+  .sb-table-shell {
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .sb-topbar {
+    padding: 4px 8px;
+    flex-shrink: 0;
+  }
+
+  .sb-bottom-hud {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 4px 6px 42px;
+    gap: 4px;
+    align-content: space-between;
+  }
+
+  .sb-side-btn.bet-perfect_pair,
+  .sb-side-btn.bet-either_pair {
+    padding: 4px 4px;
+  }
+
+  .sb-side-btn.bet-player_pair,
+  .sb-side-btn.bet-player_bonus,
+  .sb-side-btn.bet-banker_bonus,
+  .sb-side-btn.bet-banker_pair {
+    padding: 4px 2px;
+  }
+
+  .sb-main-arena {
+    height: 104px;
+    min-height: 104px;
+  }
+
+  .sb-main-btn {
+    padding: 6px 5px;
+  }
+
+  .sb-mini-card {
+    width: 24px;
+    height: 34px;
+  }
+
+  .sb-mini-card.landscape {
+    width: 34px;
+    height: 24px;
+  }
+
+  .sb-mini-rank {
+    font-size: 0.72rem;
+  }
+
+  .sb-mini-suit {
+    font-size: 0.75rem;
+  }
+
+  .sb-score-box.sb-inner-score {
+    width: 22px;
+    height: 20px;
+    font-size: 0.78rem;
+  }
+
+  .sb-controls-strip {
+    padding: 2px 8px;
+  }
+
+  .sb-round-action {
+    width: 32px;
+    height: 32px;
+  }
+
+  .sb-mobile-active-chip {
+    width: 42px;
+    height: 42px;
+    font-size: 0.72rem;
+  }
+
+  .sb-peek-chip {
+    width: 32px;
+    height: 32px;
+    font-size: 0.56rem;
+  }
+
+  .sb-bead-matrix {
+    grid-template-rows: repeat(6, 12px);
+    grid-auto-columns: 12px;
+  }
+
+  .sb-bead-dot {
+    width: 10px;
+    height: 10px;
+    font-size: 0.44rem;
+  }
+
+  .sb-bigroad-matrix {
+    min-height: 76px;
+  }
+
+  .sb-bigroad-col {
+    grid-template-rows: repeat(6, 12px);
+    min-width: 12px;
+  }
+
+  .sb-hollow-ring {
+    width: 9px;
+    height: 9px;
+    border-width: 2px;
+  }
+
+  .sb-derived-strip {
+    display: none;
+  }
+
+  .sb-mobile-footer {
+    padding: 4px 12px;
+  }
+
+  .sb-balance-value {
+    font-size: 0.76rem;
+  }
+}
+
+/* Mobile footer with summary ticker above Balance / Total Bet */
+@media (max-width: 768px) {
+  .sb-mobile-footer {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    padding: 4px 12px 6px;
+  }
+
+  .sb-mobile-ticker {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.62rem;
+    color: rgba(255, 255, 255, 0.85);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .sb-mobile-footer-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+}
+
+/* Centered phase status text in controls strip when betting is closed */
+.sb-controls-strip.sb-controls-status {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 46px;
+}
+
+.sb-phase-status-text {
+  font-size: 0.86rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.88);
+  text-transform: uppercase;
+}
+
+/* Place roadmaps between upper table and betting buttons on mobile */
+@media (max-width: 768px) {
+
+  .sb-right-hud,
+  .sb-left-hud {
+    grid-row: 1;
+  }
+
+  .sb-center-hud {
+    grid-row: 2;
+  }
+}
+
+/* Align Big Road (60%) & Bead Road (40%) flush side-by-side with stats below on mobile */
+@media (max-width: 768px) {
+  .sb-bottom-hud {
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  }
+
+  .sb-right-hud {
+    flex-direction: column-reverse;
+  }
+
+  .sb-right-hud>div:last-child {
+    display: none !important;
+  }
+
+  .sb-left-hud .sb-white-board,
+  .sb-right-hud .sb-white-board {
+    height: 82px;
+    padding: 3px;
+  }
+
+  .sb-bigroad-matrix {
+    height: 74px;
+    min-height: 74px;
+  }
+
+  .sb-predict-pill {
+    display: inline-flex;
+    padding: 1px 5px;
+    font-size: 0.56rem;
+  }
+
+  .sb-road-stats {
+    width: calc(168% + 6px);
+    background: transparent;
+    border: none;
+    padding: 2px 2px 0;
+  }
+}
+
+/* Strict zero-scroll 1-screen mobile flex shell */
+@media (max-width: 768px) {
+  .sb-table-shell {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .sb-bottom-hud {
+    flex: 0 0 auto;
+    padding: 2px 6px 2px;
+    gap: 3px;
+  }
+
+  .sb-left-hud .sb-white-board,
+  .sb-right-hud .sb-white-board {
+    height: 76px;
+    padding: 2px;
+  }
+
+  .sb-bigroad-matrix {
+    height: 70px;
+    min-height: 70px;
+    overflow: hidden;
+  }
+
+  .sb-bead-matrix {
+    overflow: hidden;
+  }
+
+  .sb-main-arena {
+    height: 98px;
+    min-height: 98px;
+  }
+
+  .sb-mobile-footer {
+    position: static;
+    flex: 0 0 auto;
+    width: 100%;
+    padding: 4px 10px;
+  }
+}
+
+/* Reference-matched sleek mobile bottom footer */
+@media (max-width: 768px) {
+  .sb-main-arena {
+    height: 94px;
+    min-height: 94px;
+  }
+
+  .sb-mobile-footer {
+    background: linear-gradient(180deg, rgba(24, 3, 4, 0.55) 0%, rgba(12, 2, 3, 0.96) 100%);
+    border-top: none;
+    padding: 4px 12px 6px;
+  }
+
+  .sb-mobile-footer .sb-balance-label {
+    font-size: 0.56rem;
+    opacity: 0.72;
+  }
+
+  .sb-mobile-footer .sb-balance-value {
+    font-size: 0.88rem;
+    font-weight: 900;
+  }
+}
+
+/* Eliminate mobile tap-highlight rectangle bleeding over TIE */
+.sb-main-btn,
+.sb-side-btn,
+.chip-btn,
+.sb-round-action {
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
+  user-select: none;
+}
+
+.sb-main-btn:focus,
+.sb-main-btn:focus-visible,
+.sb-side-btn:focus,
+.sb-side-btn:focus-visible {
+  outline: none;
+}
+
+.sb-main-btn.tie {
+  z-index: 5;
+  isolation: isolate;
+}
+
+/* Guarantee mobile bottom footer stays visible inside 100dvh on all phone heights */
+@media (max-width: 768px) {
+
+  .sb-left-hud .sb-white-board,
+  .sb-right-hud .sb-white-board {
+    height: 70px;
+  }
+
+  .sb-bigroad-matrix {
+    height: 64px;
+    min-height: 64px;
+  }
+
+  .sb-bead-matrix {
+    grid-template-rows: repeat(6, 11px);
+    grid-auto-columns: 11px;
+  }
+
+  .sb-bigroad-col {
+    grid-template-rows: repeat(6, 11px);
+    min-width: 11px;
+  }
+
+  .sb-main-arena {
+    height: 88px;
+    min-height: 88px;
+  }
+
+  .sb-controls-strip {
+    min-height: 40px;
+    padding: 2px 8px;
+  }
+}
+
+/* Balanced 1-screen mobile proportions matching reference screenshot */
+@media (max-width: 768px) {
+
+  .sb-left-hud .sb-white-board,
+  .sb-right-hud .sb-white-board {
+    height: 84px;
+    padding: 3px;
+  }
+
+  .sb-bigroad-matrix {
+    height: 64px;
+    min-height: 64px;
+  }
+
+  .sb-bead-matrix {
+    grid-template-rows: repeat(6, 12.5px);
+    grid-auto-columns: 12.5px;
+  }
+
+  .sb-derived-strip {
+    display: flex;
+    height: 12px;
+    min-height: 12px;
+    padding-top: 2px;
+    margin-top: 2px;
+    overflow: hidden;
+    gap: 2px;
+  }
+
+  .sb-derived-dot {
+    width: 5px;
+    height: 5px;
+  }
+
+  .sb-main-arena {
+    height: 112px;
+    min-height: 112px;
+  }
+
+  .sb-controls-strip {
+    min-height: 46px;
+    padding: 4px 10px;
+  }
+}
+
+/* Remove excess stage gap so mobile footer is 100% visible above browser bottom toolbars */
+@media (max-width: 768px) {
+  .sb-table-shell {
+    height: 100dvh;
+    height: 100svh;
+    max-height: 100dvh;
+    max-height: 100svh;
+  }
+
+  .sb-bottom-hud {
+    flex: 0 1 auto;
+    gap: 3px;
+    padding: 2px 6px;
+  }
+
+  .sb-left-hud .sb-white-board,
+  .sb-right-hud .sb-white-board {
+    height: 94px;
+  }
+
+  .sb-bigroad-matrix {
+    height: 74px;
+    min-height: 74px;
+  }
+
+  .sb-main-arena {
+    height: 94px;
+    min-height: 94px;
+  }
+
+  .sb-controls-strip {
+    min-height: 42px;
+    padding: 2px 10px;
+  }
+
+  .sb-mobile-footer {
+    flex: 0 0 auto;
+    padding: 3px 10px 5px;
+  }
+}
+
+/* Ensure mini cards and score badge fit inside mobile PLAYER / BANKER boxes with zero clipping */
+@media (max-width: 768px) {
+  .sb-main-arena {
+    height: 98px;
+    min-height: 98px;
+  }
+
+  .sb-main-btn {
+    padding: 5px 6px;
+  }
+
+  .sb-main-btn>div:first-child>div:first-child {
+    font-size: 0.9rem !important;
+    line-height: 1.05;
+  }
+
+  .sb-main-btn>div:first-child>div:last-child {
+    font-size: 0.62rem !important;
+  }
+
+  .sb-inner-hand {
+    gap: 2px;
+    margin-top: 1px;
+  }
+
+  .sb-score-box.sb-inner-score {
+    width: 20px;
+    height: 18px;
+    font-size: 0.72rem;
+  }
+
+  .sb-box-cards {
+    min-height: 30px;
+  }
+
+  .sb-mini-card {
+    width: 22px;
+    height: 30px;
+    padding: 1px;
+  }
+
+  .sb-mini-card.landscape {
+    width: 30px;
+    height: 22px;
+  }
+
+  .sb-mini-rank {
+    font-size: 0.66rem;
+  }
+
+  .sb-mini-suit {
+    font-size: 0.68rem;
+  }
+}
+
+/* Extra-small & narrow mobile widths (320px - 420px) */
+@media (max-width: 420px) {
+  .sb-main-arena {
+    grid-template-columns: minmax(0, 1fr) 76px minmax(0, 1fr);
+  }
+
+  .sb-main-btn.player {
+    margin-right: -38px;
+    padding-right: 42px;
+  }
+
+  .sb-main-btn.banker {
+    margin-left: -38px;
+    padding-left: 42px;
+  }
+
+  .sb-box-cards {
+    gap: 2px;
+  }
+
+  .sb-side-btn>span {
+    font-size: 0.55rem !important;
+  }
+
+  .sb-road-stats {
+    font-size: 0.56rem;
+    gap: 3px;
+  }
+
+  .sb-mobile-chip-fan {
+    width: min(310px, 92vw);
+  }
+}
+
+/* Short mobile screens (<= 700px height) */
+@media (max-width: 768px) and (max-height: 700px) {
+
+  .sb-left-hud .sb-white-board,
+  .sb-right-hud .sb-white-board {
+    height: 64px;
+  }
+
+  .sb-bigroad-matrix {
+    height: 46px;
+    min-height: 46px;
+  }
+
+  .sb-main-arena {
+    height: 88px;
+    min-height: 88px;
+  }
+
+  .sb-controls-strip {
+    min-height: 38px;
+  }
+}
+
+/* Remove space-between gap on mobile so roadmaps sit directly under stage and footer fits cleanly */
+@media (max-width: 768px) {
+  .sb-table-shell {
+    justify-content: flex-start !important;
+  }
+
+  .sb-mobile-footer {
+    margin-top: auto;
+  }
+}
+
+/* Pin mobile footer to bottom of viewport so it is NEVER clipped off-screen on any phone */
+@media (max-width: 768px) {
+  .sb-table-shell {
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding-bottom: 48px;
+  }
+
+  .sb-mobile-footer {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 40;
+  }
+}
+
+/* Show all 6 roadmap rows cleanly on mobile without bottom clipping */
+@media (max-width: 768px) {
+  .sb-bead-matrix {
+    grid-template-rows: repeat(6, 13.5px);
+    grid-auto-columns: 13.5px;
+  }
+
+  .sb-bigroad-col {
+    grid-template-rows: repeat(6, 11.5px);
+    min-width: 11.5px;
+  }
+}

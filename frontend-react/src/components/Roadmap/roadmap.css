@@ -1,0 +1,21 @@
+@keyframes rmLatestPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.55);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.15);
+  }
+}
+
+.rm-latest-pulse {
+  animation: rmLatestPulse 1.6s ease-in-out infinite;
+}
+
+.rm-scroll-hide {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.rm-scroll-hide::-webkit-scrollbar {
+  display: none;
+}

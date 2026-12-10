@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 260" fill="none">
+  <defs>
+    <linearGradient id="skinR" x1="0.9" y1="0" x2="0.1" y2="0.6">
+      <stop offset="0%" stop-color="#f2c4a6"/>
+      <stop offset="50%" stop-color="#e3a985"/>
+      <stop offset="100%" stop-color="#c4835d"/>
+    </linearGradient>
+    <linearGradient id="fingerShadeR" x1="1" y1="0" x2="0" y2="0">
+      <stop offset="0%" stop-color="#efc0a1"/>
+      <stop offset="100%" stop-color="#cf926e"/>
+    </linearGradient>
+    <linearGradient id="cuffR" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#090d14"/>
+      <stop offset="50%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#0b0f17"/>
+    </linearGradient>
+    <filter id="shadowR" x="-20%" y="-10%" width="140%" height="130%">
+      <feDropShadow dx="-2" dy="6" stdDeviation="5" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+
+  <g filter="url(#shadowR)">
+    <!-- Sleek Black Cuff -->
+    <path d="M48 0 L104 0 L106 42 C90 46 62 46 46 42 Z" fill="url(#cuffR)"/>
+    <path d="M47 40 C62 44 90 44 105 40" stroke="#eab308" stroke-width="1.5" stroke-opacity="0.8"/>
+
+    <!-- Slender Forearm & Wrist -->
+    <path d="M50 42 C51 80 53 112 56 138 L88 140 C93 118 98 82 101 42 Z" fill="url(#skinR)"/>
+
+    <!-- Slim Anatomical Hand & Closed/Graceful Fingers -->
+    <path d="M56 138 C50 142 45 154 44 170 L40 214 C40 220 45 221 46 216 L49 186 L49 231 C49 238 55 238 56 232 L59 190 L60 236 C61 242 67 242 68 236 L71 190 L72 226 C73 232 79 232 80 226 L84 188 C92 176 94 156 88 138 Z" fill="url(#skinR)"/>
+
+    <!-- Natural Thumb Tucked/Angled -->
+    <path d="M88 142 C102 150 108 166 103 174 C98 180 88 172 84 158 Z" fill="url(#fingerShadeR)"/>
+
+    <!-- Subtle Finger Separation & Knuckle Highlights -->
+    <path d="M49 184 L48 214 M60 188 L59 230 M71 188 L70 224" stroke="#b97854" stroke-width="1" stroke-opacity="0.45" stroke-linecap="round"/>
+    <ellipse cx="76" cy="227" rx="2.3" ry="3.4" fill="#fbe7dc" opacity="0.75"/>
+    <ellipse cx="64" cy="237" rx="2.4" ry="3.6" fill="#fbe7dc" opacity="0.75"/>
+    <ellipse cx="52.5" cy="233" rx="2.3" ry="3.4" fill="#fbe7dc" opacity="0.75"/>
+  </g>
+</svg>
