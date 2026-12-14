@@ -1,12 +1,8 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { Crown } from 'lucide-react';
-import { calculateRemainingSeconds } from '../../utils/baccarat';
+import { calculateRemainingSeconds, getCardDisplay } from '../../utils/baccarat';
 import { useGameStore } from '../../store/useGameStore';
-import { AnimatedCard } from './AnimatedCard';
 import { ResultOverlay } from './ResultOverlay';
-import { playCardSlideSound, playCountdownTick } from './soundEffects';
-import dealerHandLeft from '../../assets/dealer-hand-left.webp';
-import dealerHandRight from '../../assets/dealer-hand-right.webp';
+import dealerHandsTopVideo from '../../assets/dealer-hands-top.webm';
 
 function buildBaccaratDealSequence(playerCards = [], bankerCards = []) {
   const seq = [];
@@ -18,34 +14,169 @@ function buildBaccaratDealSequence(playerCards = [], bankerCards = []) {
   return seq;
 }
 
-const CARD_BACK_STYLE = {
-  backgroundColor: '#5c0a14',
-  backgroundImage: `
-    radial-gradient(circle at 50% 50%, rgba(250, 204, 21, 0.32) 0, rgba(250, 204, 21, 0.32) 1.4px, transparent 1.5px),
-    repeating-linear-gradient(45deg, rgba(250, 204, 21, 0.2) 0, rgba(250, 204, 21, 0.2) 1px, transparent 1px, transparent 6px),
-    repeating-linear-gradient(-45deg, rgba(250, 204, 21, 0.2) 0, rgba(250, 204, 21, 0.2) 1px, transparent 1px, transparent 6px)
-  `,
-  backgroundSize: '8px 8px, 100% 100%, 100% 100%',
-  boxShadow: 'inset 0 0 0 2px rgba(253, 224, 71, 0.55)',
-};
+function RiderCardBackSvg({ landscape = false }) {
+  return (
+    <svg
+      viewBox={landscape ? '0 0 140 100' : '0 0 100 140'}
+      className="w-full h-full block rounded-[1px]"
+      aria-hidden="true"
+    >
+      <rect width={landscape ? 140 : 100} height={landscape ? 100 : 140} fill="#ffffff" rx="1" />
+      <g transform={landscape ? 'translate(140,0) rotate(90)' : undefined}>
+        {/* Red ornate outer field */}
+        <rect x="6" y="6" width="88" height="128" rx="1" fill="#c82027" />
+        <rect x="8.5" y="8.5" width="83" height="123" rx="0.5" fill="none" stroke="#ffffff" strokeWidth="1.2" opacity="0.9" />
+        {/* Filigree corner & border accents */}
+        <path
+          d="M12 18 Q20 12 28 18 M72 18 Q80 12 88 18 M12 122 Q20 128 28 122 M72 122 Q80 128 88 122"
+          fill="none"
+          stroke="#ffffff"
+          strokeWidth="1.6"
+          opacity="0.85"
+        />
+        <circle cx="17" cy="17" r="4.5" fill="none" stroke="#ffffff" strokeWidth="1.3" opacity="0.85" />
+        <circle cx="83" cy="17" r="4.5" fill="none" stroke="#ffffff" strokeWidth="1.3" opacity="0.85" />
+        <circle cx="17" cy="123" r="4.5" fill="none" stroke="#ffffff" strokeWidth="1.3" opacity="0.85" />
+        <circle cx="83" cy="123" r="4.5" fill="none" stroke="#ffffff" strokeWidth="1.3" opacity="0.85" />
+
+        {/* Side crescent medallions */}
+        <path d="M12 52 Q28 70 12 88" fill="none" stroke="#ffffff" strokeWidth="1.6" opacity="0.85" />
+        <path d="M88 52 Q72 70 88 88" fill="none" stroke="#ffffff" strokeWidth="1.6" opacity="0.85" />
+
+        {/* Top & Bottom Rider-Back Wheels */}
+        {[44, 96].map((cy) => (
+          <g key={cy}>
+            <circle cx="50" cy={cy} r="23" fill="#b91c1c" stroke="#ffffff" strokeWidth="2" />
+            <circle cx="50" cy={cy} r="18.5" fill="none" stroke="#ffffff" strokeWidth="1.1" strokeDasharray="2.5 2" />
+            {/* Spokes */}
+            <line x1="50" y1={cy - 17} x2="50" y2={cy + 17} stroke="#ffffff" strokeWidth="1.6" opacity="0.9" />
+            <line x1="33" y1={cy} x2="67" y2={cy} stroke="#ffffff" strokeWidth="1.3" opacity="0.75" />
+            <line x1="38" y1={cy - 12} x2="62" y2={cy + 12} stroke="#ffffff" strokeWidth="1.2" opacity="0.7" />
+            <line x1="62" y1={cy - 12} x2="38" y2={cy + 12} stroke="#ffffff" strokeWidth="1.2" opacity="0.7" />
+            <circle cx="50" cy={cy} r="5.5" fill="#ffffff" />
+            <circle cx="50" cy={cy} r="2.8" fill="#c82027" />
+          </g>
+        ))}
+
+        {/* Center diamond bridge */}
+        <polygon points="50,62 58,70 50,78 42,70" fill="#c82027" stroke="#ffffff" strokeWidth="1.5" />
+      </g>
+    </svg>
+  );
+}
+
+function FlipBoxCard({ card, landscape = false, forceFaceDown = false }) {
+  const { rank, suit, isRed } = card ? getCardDisplay(card) : { rank: '', suit: '', isRed: false };
+  const ink = isRed ? 'text-[#c81e2b]' : 'text-[#111827]';
+  const [flipped, setFlipped] = useState(false);
+
+  useEffect(() => {
+    if (forceFaceDown || !card) {
+      setFlipped(false);
+      return undefined;
+    }
+    setFlipped(false);
+    const t = setTimeout(() => setFlipped(true), 880);
+    return () => clearTimeout(t);
+  }, [forceFaceDown, card?.rank, card?.suit]);
+
+  return (
+    <div
+      className={`w-full h-full ${!forceFaceDown && card ? '[animation:dhsCardFromHand_100ms_ease-out_830ms_both]' : ''
+        }`}
+      style={{ perspective: '700px' }}
+    >
+      <div
+        className="relative w-full h-full transition-transform duration-400 ease-out will-change-transform"
+        style={{
+          transformStyle: 'preserve-3d',
+          transform: flipped
+            ? 'rotateZ(0deg) rotateY(0deg)'
+            : 'rotateZ(-22deg) rotateY(-180deg)',
+        }}
+      >
+        {/* Front Face — Crisp Rectangle Card with Single Rank + Suit */}
+        <div
+          className={`absolute inset-0 rounded-[1px] bg-gradient-to-br from-white via-[#fcfbf8] to-[#f3efe6] border border-slate-300 shadow-[0_3px_8px_rgba(0,0,0,0.5)] select-none ${ink}`}
+          style={{
+            backfaceVisibility: 'hidden',
+            WebkitBackfaceVisibility: 'hidden',
+            transform: 'rotateY(0deg)',
+          }}
+        >
+          {/* Inner card frame */}
+          <div className="absolute inset-[2px] rounded-[1px] border border-slate-200/80 pointer-events-none" />
+
+          {landscape ? (
+            <div className="relative w-full h-full flex items-center justify-between px-1.5">
+              <span className="text-[0.52rem] sm:text-[0.65rem] font-black leading-none">{rank}</span>
+              <span className="text-[0.78rem] sm:text-[1.02rem] leading-none">{suit}</span>
+              <span className="text-[0.52rem] sm:text-[0.65rem] font-black leading-none rotate-180">{rank}</span>
+            </div>
+          ) : (
+            <div className="relative w-full h-full flex items-center justify-center">
+              <span className="absolute top-[2px] left-[3px] text-[0.46rem] sm:text-[0.58rem] font-black leading-none tracking-tighter">
+                {rank}
+              </span>
+              <span className="text-[0.82rem] sm:text-[1.12rem] md:text-[1.25rem] leading-none">{suit}</span>
+              <span className="absolute bottom-[2px] right-[3px] text-[0.46rem] sm:text-[0.58rem] font-black leading-none tracking-tighter rotate-180">
+                {rank}
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* Back Face — Exact Red Bicycle Rider-Back SVG */}
+        <div
+          className="absolute inset-0 rounded-[1px] bg-white shadow-[0_3px_8px_rgba(0,0,0,0.5)]"
+          style={{
+            backfaceVisibility: 'hidden',
+            WebkitBackfaceVisibility: 'hidden',
+            transform: landscape ? 'rotateX(-180deg)' : 'rotateY(-180deg)',
+          }}
+        >
+          <RiderCardBackSvg landscape={landscape} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function MiniCornerSlot({ card }) {
+  if (!card) {
+    return (
+      <div
+        className="w-[18px] h-[25px] sm:w-[22px] sm:h-[30px] rounded-[3px] overflow-hidden shadow-xs opacity-95"
+        aria-hidden="true"
+      >
+        <RiderCardBackSvg />
+      </div>
+    );
+  }
+  const { rank, suit, isRed } = getCardDisplay(card);
+  return (
+    <div
+      className={`w-[18px] h-[25px] sm:w-[22px] sm:h-[30px] rounded-[3px] bg-white border border-slate-300 flex flex-col items-center justify-center leading-none font-black shadow-sm ${isRed ? 'text-red-600' : 'text-slate-900'
+        }`}
+    >
+      <span className="text-[0.55rem] sm:text-[0.62rem]">{rank}</span>
+      <span className="text-[0.55rem] sm:text-[0.62rem]">{suit}</span>
+    </div>
+  );
+}
 
 export const DealerHandsStage = memo(function DealerHandsStage({
   phase,
   playerCards = [],
   bankerCards = [],
   visibleCountOverride,
+  topViewZoomed = false,
   result,
   gameState,
   receivedAtMs,
-  totalRounds = 0,
-  playerWins = 0,
-  bankerWins = 0,
-  ties = 0,
-  settledWins = [],
 }) {
   const [nowMs, setNowMs] = useState(Date.now());
   const [visibleCount, setVisibleCount] = useState(0);
-  const [activeDeal, setActiveDeal] = useState(null);
   const soundEnabled = useGameStore((s) => s.soundEnabled);
 
   const isBettingOpen = phase === 'BETTING_OPEN' && (gameState?.gameEnabled ?? true);
@@ -69,23 +200,16 @@ export const DealerHandsStage = memo(function DealerHandsStage({
       return undefined;
     }
     if (visibleCount >= dealSequence.length) return undefined;
-    const placeTimer = setTimeout(() => setVisibleCount((prev) => prev + 1), 420);
+    const placeTimer = setTimeout(() => setVisibleCount((prev) => prev + 1), 900);
     return () => clearTimeout(placeTimer);
   }, [dealSequence, visibleCount, visibleCountOverride]);
 
   const effectiveVisibleCount =
     typeof visibleCountOverride === 'number' ? visibleCountOverride : visibleCount;
 
-  useEffect(() => {
-    if (effectiveVisibleCount <= 0 || dealSequence.length === 0) {
-      setActiveDeal(null);
-      return;
-    }
-    const latest = dealSequence[effectiveVisibleCount - 1];
-    if (!latest) return;
-    setActiveDeal({ key: effectiveVisibleCount, side: latest.side });
-    playCardSlideSound(soundEnabled);
-  }, [effectiveVisibleCount, dealSequence, soundEnabled]);
+  const remaining = isBettingOpen
+    ? calculateRemainingSeconds(gameState?.serverTime, gameState?.bettingClosesAt, receivedAtMs, nowMs)
+    : 0;
 
   const visiblePlayerCards = dealSequence
     .slice(0, effectiveVisibleCount)
@@ -97,197 +221,189 @@ export const DealerHandsStage = memo(function DealerHandsStage({
     .filter((d) => d.side === 'banker')
     .map((d) => d.card);
 
-  const remaining = isBettingOpen
-    ? calculateRemainingSeconds(gameState?.serverTime, gameState?.bettingClosesAt, receivedAtMs, nowMs)
-    : 0;
-
-  const lastTickRef = useRef(null);
-  useEffect(() => {
-    if (!isBettingOpen) {
-      lastTickRef.current = null;
-      return;
-    }
-    if (remaining >= 1 && remaining <= 3 && lastTickRef.current !== remaining) {
-      lastTickRef.current = remaining;
-      playCountdownTick(soundEnabled);
-    }
-  }, [isBettingOpen, remaining, soundEnabled]);
-
   const allCardsDealt = effectiveVisibleCount >= dealSequence.length;
   const showResult = phase === 'RESULT_DISPLAY' && Boolean(result) && allCardsDealt;
+  const isTopView = phase === 'DEALING' || phase === 'REVEALING' || phase === 'SETTLING';
+  const hasDealtCards = effectiveVisibleCount > 0 && isTopView;
+  const showDealerHandsTop =
+    (phase === 'DEALING' || phase === 'REVEALING') &&
+    topViewZoomed &&
+    effectiveVisibleCount > 0;
 
-  const totalBettingSec = gameState?.bettingDurationSeconds ?? 10;
-  const ringRadius = 29;
-  const ringCircumference = 2 * Math.PI * ringRadius;
-  const ringProgress = Math.max(0, Math.min(1, remaining / totalBettingSec));
-  const ringOffset = ringCircumference * (1 - ringProgress);
+  const activeDeal = effectiveVisibleCount > 0 ? dealSequence[effectiveVisibleCount - 1] : null;
+  const handVideoRef = useRef(null);
+
+  useEffect(() => {
+    const v = handVideoRef.current;
+    if (!v || !showDealerHandsTop || effectiveVisibleCount <= 0) return;
+    try {
+      v.currentTime = 0.2;
+      v.playbackRate = 2.25;
+      v.play()?.catch(() => { });
+    } catch {
+      // Ignore video seek errors in non-media environments (e.g. jsdom tests)
+    }
+  }, [effectiveVisibleCount, showDealerHandsTop]);
+
+  const handTargetLeft = useMemo(() => {
+    if (!activeDeal) return '12%';
+    const { side, index } = activeDeal;
+    if (side === 'player') {
+      if (index === 0) return '5.0%';
+      if (index === 1) return '-4.0%';
+      return '-13.5%';
+    }
+    if (index === 0) return '16.0%';
+    if (index === 1) return '25.0%';
+    return '34.8%';
+  }, [activeDeal]);
+
+  const statusPillText = isBettingOpen
+    ? `Place your bets • ${remaining}s`
+    : phase === 'BETTING_CLOSED'
+      ? 'No more bets'
+      : showResult
+        ? result === 'TIE'
+          ? 'Tie'
+          : `${result === 'PLAYER' ? 'Player' : 'Banker'} Wins`
+        : phase === 'DEALING' || phase === 'REVEALING' || phase === 'SETTLING'
+          ? 'Dealing cards'
+          : 'Connecting...';
 
   return (
-    <section className="relative flex-1 min-h-[156px] sm:min-h-[172px] md:min-h-0 flex flex-col items-center justify-end md:justify-start pt-[78px] sm:pt-[88px] pb-1.5 md:pt-[clamp(120px,17vh,175px)] md:pb-2 px-[clamp(12px,3vw,28px)] overflow-hidden">
-      {/* Dealer Hands */}
-      <div
-        className="pointer-events-none select-none absolute top-0 left-1/2 -translate-x-1/2 flex items-start justify-center gap-[56px] sm:gap-[88px] md:gap-[140px] z-[4]"
-        aria-hidden="true"
-      >
-        <img
-          src={dealerHandLeft}
-          alt=""
-          decoding="async"
-          style={
-            activeDeal?.side === 'player'
-              ? {
-                  animation: `${
-                    activeDeal.key % 2 === 0 ? 'dhsHandAssistLeftA' : 'dhsHandAssistLeftB'
-                  } 520ms cubic-bezier(0.25,0.85,0.3,1) forwards`,
-                }
-              : undefined
-          }
-          className="h-[78px] sm:h-[88px] md:h-[135px] w-auto object-contain will-change-transform"
-        />
-        <img
-          src={dealerHandRight}
-          alt=""
-          decoding="async"
-          style={
-            activeDeal
-              ? {
-                  animation: `${
-                    activeDeal.side === 'player'
-                      ? activeDeal.key % 2 === 0
-                        ? 'dhsHandPullPlayerA'
-                        : 'dhsHandPullPlayerB'
-                      : activeDeal.key % 2 === 0
-                      ? 'dhsHandPullBankerA'
-                      : 'dhsHandPullBankerB'
-                  } 520ms cubic-bezier(0.25,0.85,0.3,1) forwards`,
-                }
-              : undefined
-          }
-          className="h-[78px] sm:h-[88px] md:h-[135px] w-auto object-contain will-change-transform"
-        />
+    <div className="absolute inset-0 pointer-events-none z-10">
+      {/* Top-Left Mini A / B Card Strip (matches reference UI) */}
+      <div className="absolute top-2 left-2 sm:top-3 sm:left-3 bg-black/55 backdrop-blur-sm border border-amber-400/50 rounded-lg px-2 py-1.5 flex flex-col gap-1">
+        <div className="flex items-center gap-1">
+          <span className="w-3 text-[0.65rem] font-black text-amber-300">A</span>
+          <MiniCornerSlot card={visiblePlayerCards[0]} />
+          <MiniCornerSlot card={visiblePlayerCards[1]} />
+          <MiniCornerSlot card={visiblePlayerCards[2]} />
+        </div>
+        <div className="flex items-center gap-1">
+          <span className="w-3 text-[0.65rem] font-black text-amber-300">B</span>
+          <MiniCornerSlot card={visibleBankerCards[0]} />
+          <MiniCornerSlot card={visibleBankerCards[1]} />
+          <MiniCornerSlot card={visibleBankerCards[2]} />
+        </div>
       </div>
 
-      {/* Left Discard Holder */}
+      {/* Top-Right Status Pill */}
       <div
-        className="hidden lg:flex absolute left-[calc(50%-275px)] top-[14px] w-[84px] h-[114px] rounded-[12px] bg-gradient-to-br from-neutral-900/80 via-black/70 to-neutral-800/75 border-[1.5px] border-amber-300/45 shadow-[inset_0_1px_12px_rgba(255,255,255,0.12),0_14px_28px_rgba(0,0,0,0.65)] -rotate-[8deg] items-center justify-center pointer-events-none z-[3]"
-        aria-hidden="true"
-      >
-        <div
-          className="w-[56px] h-[82px] rounded-[6px] border-[1.5px] border-white/95 shadow-[0_3px_0_#d4d4d8,0_6px_0_#a1a1aa,0_10px_16px_rgba(0,0,0,0.65)]"
-          style={CARD_BACK_STYLE}
-        />
-      </div>
-
-      {/* Right Dealing Shoe (close to right dealer hand on all screens) */}
-      <div
-        className="flex absolute right-[4%] sm:right-[12%] md:right-[calc(50%-245px)] lg:right-[calc(50%-275px)] top-1 md:top-[12px] scale-[0.58] sm:scale-[0.72] lg:scale-100 origin-top-right items-center gap-1.5 -rotate-[16deg] pointer-events-none z-[3]"
-        aria-hidden="true"
-      >
-        {/* LED Shoe Status Strip */}
-        <div
-          className={`w-[8px] h-[54px] rounded-full bg-gradient-to-b from-amber-300 via-yellow-500 to-amber-700 border border-yellow-100/70 transition-all duration-150 ${
-            activeDeal
-              ? 'shadow-[0_0_20px_rgba(250,204,21,0.95),0_0_34px_rgba(245,158,11,0.85)] brightness-125'
-              : 'shadow-[0_0_10px_rgba(250,204,21,0.55)]'
+        className={`absolute top-2 right-2 sm:top-3 sm:right-3 px-3 py-1 rounded-full text-[0.72rem] sm:text-[0.8rem] font-bold border shadow-md backdrop-blur-sm ${isBettingOpen
+          ? 'bg-emerald-950/75 border-emerald-400/70 text-emerald-200'
+          : 'bg-black/70 border-amber-400/70 text-amber-200'
           }`}
-        />
-        {/* Smoked Acrylic Casino Shoe Body */}
-        <div className="relative w-[114px] h-[80px] rounded-l-[12px] rounded-r-[16px] bg-gradient-to-br from-neutral-900/85 via-black/75 to-neutral-800/80 border-[1.5px] border-amber-300/45 shadow-[inset_0_1px_14px_rgba(255,255,255,0.14),0_14px_28px_rgba(0,0,0,0.65)] flex items-center pl-2 pr-1.5 py-1.5 gap-1.5">
-          {/* Brushed Gold Shoe Mouth Lip */}
-          <div className="w-[4px] h-[64px] rounded-full bg-gradient-to-b from-yellow-200 via-amber-400 to-yellow-700 shadow-[0_0_6px_rgba(250,204,21,0.5)] shrink-0" />
-          {/* Stacked Card Deck */}
-          <div
-            className="w-[44px] h-[62px] rounded-[5px] border-[1.5px] border-white/95 shadow-[2px_0_0_#e4e4e7,4px_0_0_#d4d4d8,6px_0_0_#a1a1aa,0_6px_12px_rgba(0,0,0,0.55)] shrink-0"
-            style={CARD_BACK_STYLE}
-          />
-          {/* Weighted Pusher Block */}
-          <div className="flex-1 h-[78%] rounded-[5px] bg-gradient-to-b from-neutral-700 via-neutral-800 to-neutral-900 border border-white/15 shadow-inner flex items-center justify-center">
-            <div className="w-[3px] h-[55%] rounded-full bg-amber-400/50" />
-          </div>
-          {activeDeal && (
+        role="status"
+        aria-live="polite"
+      >
+        {statusPillText}
+      </div>
+
+      {/* Zoom-synced Table Layer: matches BaccaratPlayPage scale-[1.68] -translate-y-[4%] at origin 50% 74% */}
+      <div
+        style={{ transformOrigin: '50% 74%' }}
+        className={`absolute inset-0 pointer-events-none will-change-transform transition-transform duration-[1400ms] ease-in-out ${topViewZoomed ? 'scale-[1.68] -translate-y-[4%]' : 'scale-100 translate-y-0'
+          }`}
+      >
+        {/* 6-Box Card Overlay: standard 5:7 playing card proportions with natural table perspective slant */}
+        <div className="absolute inset-0 pointer-events-none" aria-label="Dealt cards on table">
+          {/* PLAYER 1st (innermost) */}
+          {hasDealtCards && visiblePlayerCards[0] && (
             <div
-              key={`shoe-pull-${activeDeal.key}`}
-              className="absolute left-3.5 top-2 w-[44px] h-[62px] rounded-[5px] border-[1.5px] border-white/95 shadow-[0_8px_16px_rgba(0,0,0,0.6)] [animation:dhsShoePullCard_460ms_cubic-bezier(0.25,0.85,0.3,1)_forwards] will-change-transform"
-              style={CARD_BACK_STYLE}
-            />
+              style={{ left: '42.0%', top: '59.3%', width: '5.6%', height: '12.4%', transform: 'skewX(-1.5deg)' }}
+              className="absolute"
+            >
+              <FlipBoxCard
+                key={`p-0-${visiblePlayerCards[0].rank}-${visiblePlayerCards[0].suit}`}
+                card={visiblePlayerCards[0]}
+              />
+            </div>
+          )}
+          {/* PLAYER 2nd (middle) */}
+          {hasDealtCards && visiblePlayerCards[1] && (
+            <div
+              style={{ left: '32.9%', top: '59.3%', width: '5.6%', height: '12.4%', transform: 'skewX(-3.5deg)' }}
+              className="absolute"
+            >
+              <FlipBoxCard
+                key={`p-1-${visiblePlayerCards[1].rank}-${visiblePlayerCards[1].suit}`}
+                card={visiblePlayerCards[1]}
+              />
+            </div>
+          )}
+          {/* PLAYER 3rd (outer horizontal) */}
+          {hasDealtCards && visiblePlayerCards[2] && (
+            <div
+              style={{ left: '22.4%', top: '61.1%', width: '7.8%', height: '9.2%', transform: 'skewX(-6deg)' }}
+              className="absolute"
+            >
+              <FlipBoxCard
+                key={`p-2-${visiblePlayerCards[2].rank}-${visiblePlayerCards[2].suit}`}
+                card={visiblePlayerCards[2]}
+                landscape
+              />
+            </div>
+          )}
+
+          {/* BANKER 1st (innermost) */}
+          {hasDealtCards && visibleBankerCards[0] && (
+            <div
+              style={{ left: '53.2%', top: '59.3%', width: '5.6%', height: '12.4%', transform: 'skewX(1.5deg)' }}
+              className="absolute"
+            >
+              <FlipBoxCard
+                key={`b-0-${visibleBankerCards[0].rank}-${visibleBankerCards[0].suit}`}
+                card={visibleBankerCards[0]}
+              />
+            </div>
+          )}
+          {/* BANKER 2nd (middle) */}
+          {hasDealtCards && visibleBankerCards[1] && (
+            <div
+              style={{ left: '62.1%', top: '59.3%', width: '5.6%', height: '12.4%', transform: 'skewX(3.5deg)' }}
+              className="absolute"
+            >
+              <FlipBoxCard
+                key={`b-1-${visibleBankerCards[1].rank}-${visibleBankerCards[1].suit}`}
+                card={visibleBankerCards[1]}
+              />
+            </div>
+          )}
+          {/* BANKER 3rd (outer horizontal) */}
+          {hasDealtCards && visibleBankerCards[2] && (
+            <div
+              style={{ left: '70.7%', top: '61.1%', width: '7.8%', height: '9.2%', transform: 'skewX(6deg)' }}
+              className="absolute"
+            >
+              <FlipBoxCard
+                key={`b-2-${visibleBankerCards[2].rank}-${visibleBankerCards[2].suit}`}
+                card={visibleBankerCards[2]}
+                landscape
+              />
+            </div>
           )}
         </div>
+
+        {/* Persistent Transparent Dealer Hands: 52% width matches box card size 1:1 */}
+        {showDealerHandsTop && (
+          <div
+            style={{ left: handTargetLeft, top: '31%', width: '52%' }}
+            className="absolute pointer-events-none z-20 will-change-transform transition-all duration-500 ease-in-out"
+          >
+            <video
+              ref={handVideoRef}
+              src={dealerHandsTopVideo}
+              preload="auto"
+              muted
+              playsInline
+              className="w-full h-auto block"
+            />
+          </div>
+        )}
       </div>
 
-      {/* Left Floating Session Stats / Wins (Desktop) */}
-      <div className="hidden xl:block absolute left-4 top-3 w-[210px] text-[0.74rem] text-white/90 drop-shadow-[0_1px_3px_rgba(0,0,0,0.8)] pointer-events-none z-[6]">
-        <div className="font-extrabold text-[#fde047] mb-1">
-          {settledWins.length > 0 ? `${settledWins.length} BET WON` : `SHOE • ${totalRounds} ROUNDS`}
-        </div>
-        <div className="opacity-90">
-          Player {playerWins} • Banker {bankerWins} • Tie {ties}
-        </div>
-        {settledWins.map((w) => (
-          <div key={w.id} className="text-emerald-300 font-bold mt-0.5">
-            +{Number(w.totalReturnMinor || 0).toLocaleString()} ({w.betType})
-          </div>
-        ))}
-      </div>
-
-      {/* Felt Heading */}
-      <div className="grid grid-cols-[1fr_auto_1fr] w-[min(520px,94%)] gap-[clamp(10px,2vw,20px)] items-center mb-1 md:mb-2.5 shrink-0 text-[0.78rem] md:text-[clamp(1rem,2vw,1.5rem)] font-black tracking-[0.14em] text-[#f5c462]/75 drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)] z-[2]">
-        <span className="justify-self-end">PLAYER</span>
-        <Crown size={18} className="text-[#f5c462]/85" />
-        <span className="justify-self-start">BANKER</span>
-      </div>
-
-      {/* Player & Banker Card Zones */}
-      <div className="grid grid-cols-2 w-[98%] md:w-[min(520px,94%)] gap-[14px] md:gap-[clamp(22px,4vw,46px)] items-end h-[58px] md:h-[94px] shrink-0 z-[5] [perspective:900px]">
-        <div className="w-full flex flex-col items-center gap-1.5">
-          <div className="w-full flex flex-row-reverse justify-start items-end gap-1 md:gap-[7px] h-[58px] md:h-[88px]" aria-label="Player cards">
-            {visiblePlayerCards.map((c, idx) => (
-              <AnimatedCard key={`p-${c.rank}-${c.suit}-${idx}`} card={c} side="player" isThird={idx === 2} />
-            ))}
-          </div>
-        </div>
-
-        <div className="w-full flex flex-col items-center gap-1.5">
-          <div className="w-full flex flex-row justify-start items-end gap-1 md:gap-[7px] h-[58px] md:h-[88px]" aria-label="Banker cards">
-            {visibleBankerCards.map((c, idx) => (
-              <AnimatedCard key={`b-${c.rank}-${c.suit}-${idx}`} card={c} side="banker" isThird={idx === 2} />
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Countdown Ring Popup Overlay (zero layout height) */}
-      {isBettingOpen && (
-        <div
-          className="absolute bottom-2 md:bottom-4 left-1/2 -translate-x-1/2 z-[7] pointer-events-none"
-          role="status"
-          aria-live="polite"
-          aria-label={`${remaining} seconds remaining`}
-        >
-          <div className="relative w-[46px] h-[46px] md:w-[68px] md:h-[68px] rounded-full bg-[#100c08]/80 border-[1.5px] border-white/65 shadow-[0_8px_24px_rgba(0,0,0,0.65)] flex items-center justify-center">
-            <svg viewBox="0 0 68 68" className="absolute inset-0 w-full h-full -rotate-90">
-              <circle cx="34" cy="34" r={ringRadius} fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth="5.5" />
-              <circle
-                cx="34"
-                cy="34"
-                r={ringRadius}
-                fill="none"
-                stroke={remaining <= 3 ? '#ef4444' : '#facc15'}
-                strokeWidth="5.5"
-                strokeLinecap="round"
-                strokeDasharray={ringCircumference}
-                strokeDashoffset={ringOffset}
-                className="transition-[stroke-dashoffset] duration-300 ease-linear"
-              />
-            </svg>
-            <span className="relative text-[1.15rem] md:text-[1.55rem] font-black text-white leading-none tabular-nums">
-              {remaining}
-            </span>
-          </div>
-        </div>
-      )}
-
-      {/* Result Overlay */}
       <ResultOverlay result={result} visible={showResult} />
-    </section>
+    </div>
   );
 });

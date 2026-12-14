@@ -4,14 +4,15 @@ import {
   ChevronLeft,
   Volume2,
   VolumeX,
-  MessageSquare,
   BookOpen,
-  Crown,
   Users,
-  Shield,
   Undo2,
   Trash2,
   RotateCcw,
+  Home,
+  Coins,
+  History,
+  ScrollText,
 } from 'lucide-react';
 import { api } from '../api/endpoints';
 import { extractApiError } from '../api/client';
@@ -20,20 +21,11 @@ import { connectBaccaratSocket, disconnectBaccaratSocket } from '../ws/stompClie
 import { DealerHandsStage } from '../components/DealerHandsStage/DealerHandsStage';
 import { BaccaratBetTable } from '../components/BaccaratBetTable';
 import { CHIPS, ChipRack } from '../components/ChipRack';
-import { BeadRoadBoard, BigRoadBoard } from '../components/RoadmapsPanel';
+import { RoadmapPanel } from '../components/roadmap/RoadmapPanel';
 import { MyBetsDrawer, PayoutRulesModal, ToastContainer } from '../components/Overlays';
 import { formatCredits } from '../utils/baccarat';
 import { exitGame, getCurrencySymbol, hasLaunchSession, readLaunchSession } from '../utils/launchSession';
-import {
-  announceBetPlaced,
-  announceBettingOpen,
-  announceNoMoreBets,
-  announceRoundResult,
-  playChipClink,
-  playWinChime,
-  unlockDealerAudio,
-} from '../components/DealerHandsStage/soundEffects';
-import baccaratTableBg from '../assets/baccarat-table-bg.webp';
+import baccaratStudioVideo from '../assets/baccarat-studio.mp4';
 
 function generateIdempotencyKey() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -79,33 +71,85 @@ export function BaccaratPlayPage() {
 
   const [rulesOpen, setRulesOpen] = useState(false);
   const [myBetsOpen, setMyBetsOpen] = useState(false);
-  const [chipFanOpen, setChipFanOpen] = useState(false);
+  const [classicView, setClassicView] = useState(false);
   const [sessionExpired, setSessionExpired] = useState(false);
   const [busy, setBusy] = useState(false);
   const [dealtVisibleCount, setDealtVisibleCount] = useState(0);
-  const lastAnnouncedPhaseRef = useRef(null);
-  const lastAnnouncedResultRoundRef = useRef(null);
+  const [topViewZoomed, setTopViewZoomed] = useState(false);
+  const bgVideoRef = useRef(null);
+  const lastVideoPhaseRef = useRef(null);
   const navigate = useNavigate();
 
   useEffect(() => {
-    const unlock = () => unlockDealerAudio();
-    window.addEventListener('pointerdown', unlock, { once: true });
-    return () => window.removeEventListener('pointerdown', unlock);
-  }, []);
-
-  useEffect(() => {
+    const video = bgVideoRef.current;
     const phase = gameState?.phase;
-    if (!phase || !gameState?.roundId) return;
-    const key = `${gameState.roundId}:${phase}`;
-    if (lastAnnouncedPhaseRef.current === key) return;
-    lastAnnouncedPhaseRef.current = key;
+    if (!video || !phase) return;
+    const phaseKey = `${gameState?.roundId || 'init'}:${phase}`;
+    if (lastVideoPhaseRef.current === phaseKey) return;
+    lastVideoPhaseRef.current = phaseKey;
 
-    if (phase === 'BETTING_OPEN' && gameState?.gameEnabled) {
-      announceBettingOpen(soundEnabled);
-    } else if (phase === 'BETTING_CLOSED') {
-      announceNoMoreBets(soundEnabled);
+    try {
+      if (phase === 'BETTING_OPEN') {
+        video.playbackRate = 1.0;
+        video.currentTime = 0;
+        video.play()?.catch(() => { });
+      } else if (phase === 'BETTING_CLOSED') {
+        video.playbackRate = 1.0;
+        if (video.currentTime < 10.5 || video.currentTime > 16.8) {
+          video.currentTime = 11.8;
+        }
+        video.play()?.catch(() => { });
+      } else if (phase === 'DEALING') {
+        // Steady top-down view starts at 16.8s and stays steady through 21.4s
+        video.playbackRate = 0.45;
+        if (video.currentTime < 16.8 || video.currentTime > 20.5) {
+          video.currentTime = 16.8;
+        }
+        video.play()?.catch(() => { });
+      } else if (phase === 'REVEALING' || phase === 'SETTLING') {
+        video.playbackRate = 0.45;
+        if (video.currentTime < 16.8 || video.currentTime > 21.2) {
+          video.currentTime = 19.5;
+        }
+        video.play()?.catch(() => { });
+      } else if (phase === 'RESULT_DISPLAY') {
+        // Cards are hidden before camera moves back up (21.5s -> 26.4s)
+        video.playbackRate = 1.0;
+        if (video.currentTime < 21.4 || video.currentTime > 26.4) {
+          video.currentTime = 21.5;
+        }
+        video.play()?.catch(() => { });
+      }
+    } catch {
+      // Ignore video seek errors in non-media environments (e.g. jsdom tests)
     }
-  }, [gameState?.phase, gameState?.roundId, gameState?.gameEnabled, soundEnabled]);
+  }, [gameState?.phase, gameState?.roundId]);
+
+  const handleVideoTimeUpdate = () => {
+    const video = bgVideoRef.current;
+    const phase = gameState?.phase;
+    if (!video || !phase) return;
+    if (phase === 'BETTING_OPEN') {
+      if (video.currentTime >= 9.6) {
+        video.currentTime = 5.0;
+      }
+    } else if (phase === 'BETTING_CLOSED') {
+      if (video.currentTime >= 16.8) {
+        video.currentTime = 16.8;
+        video.pause();
+      }
+    } else if (phase === 'DEALING' || phase === 'REVEALING' || phase === 'SETTLING') {
+      if (video.currentTime >= 21.2) {
+        video.currentTime = 21.2;
+        video.pause();
+      }
+    } else if (phase === 'RESULT_DISPLAY') {
+      if (video.currentTime >= 26.4) {
+        video.currentTime = 26.4;
+        video.pause();
+      }
+    }
+  };
 
   const dealSequence = useMemo(() => {
     const pCards = gameState?.playerCards ?? [];
@@ -125,9 +169,24 @@ export function BaccaratPlayPage() {
       return;
     }
     if (dealtVisibleCount >= dealSequence.length) return;
-    const t = setTimeout(() => setDealtVisibleCount((c) => c + 1), 420);
+    const delayMs = dealtVisibleCount === 0 ? 1200 : 1200;
+    const t = setTimeout(() => setDealtVisibleCount((c) => c + 1), delayMs);
     return () => clearTimeout(t);
   }, [dealSequence, dealtVisibleCount]);
+
+  useEffect(() => {
+    const phase = gameState?.phase;
+    if (phase === 'DEALING') {
+      const t = setTimeout(() => setTopViewZoomed(true), 350);
+      return () => clearTimeout(t);
+    }
+    if (phase === 'REVEALING' || phase === 'SETTLING') {
+      setTopViewZoomed(true);
+      return undefined;
+    }
+    setTopViewZoomed(false);
+    return undefined;
+  }, [gameState?.phase]);
 
   const syncedPlayerCards = useMemo(
     () => dealSequence.slice(0, dealtVisibleCount).filter((d) => d.side === 'player').map((d) => d.card),
@@ -138,31 +197,6 @@ export function BaccaratPlayPage() {
     () => dealSequence.slice(0, dealtVisibleCount).filter((d) => d.side === 'banker').map((d) => d.card),
     [dealSequence, dealtVisibleCount]
   );
-
-  useEffect(() => {
-    if (
-      gameState?.phase === 'RESULT_DISPLAY' &&
-      gameState?.result &&
-      gameState?.roundId &&
-      dealtVisibleCount >= dealSequence.length &&
-      lastAnnouncedResultRoundRef.current !== gameState.roundId
-    ) {
-      lastAnnouncedResultRoundRef.current = gameState.roundId;
-      announceRoundResult(
-        {
-          result: gameState.result,
-          playerScore: gameState.playerScore,
-          bankerScore: gameState.bankerScore,
-          playerNatural: gameState.playerNatural,
-          bankerNatural: gameState.bankerNatural,
-        },
-        soundEnabled
-      );
-      if (currentBets.some((b) => b.status === 'WON')) {
-        playWinChime(soundEnabled);
-      }
-    }
-  }, [gameState?.phase, gameState?.result, gameState?.roundId, dealtVisibleCount, dealSequence.length, soundEnabled]);
 
   useEffect(() => {
     let active = true;
@@ -288,12 +322,6 @@ export function BaccaratPlayPage() {
   const acceptedBets = currentBets.filter((b) => b.status === 'ACCEPTED');
   const totalBetMinor = acceptedBets.reduce((sum, b) => sum + b.stakeMinor, 0);
 
-  useEffect(() => {
-    if (!isBettingOpen && chipFanOpen) {
-      setChipFanOpen(false);
-    }
-  }, [isBettingOpen, chipFanOpen]);
-
   const controlsStatusText = !gameState?.phase
     ? 'CONNECTING TO TABLE...'
     : gameState.phase === 'BETTING_CLOSED'
@@ -304,7 +332,6 @@ export function BaccaratPlayPage() {
 
   const handlePlaceBet = async (betType) => {
     if (!isBettingOpen || !gameState?.roundId || busy) return;
-    unlockDealerAudio();
     setBusy(true);
     try {
       const bet = await api.placeBet({
@@ -314,7 +341,6 @@ export function BaccaratPlayPage() {
         idempotencyKey: generateIdempotencyKey(),
       });
       upsertBet(bet);
-      announceBetPlaced(soundEnabled);
       const wallet = await api.getWallet();
       updateWalletBalance(wallet.walletBalanceMinor);
     } catch (err) {
@@ -383,257 +409,242 @@ export function BaccaratPlayPage() {
     }
     navigate('/history');
   };
-  const activeIdx = Math.max(0, CHIPS.findIndex((c) => c.value === selectedChip));
-  const activeChipObj = CHIPS[activeIdx] || CHIPS[3];
-  const prevChipObj = CHIPS[(activeIdx - 1 + CHIPS.length) % CHIPS.length];
-  const nextChipObj = CHIPS[(activeIdx + 1) % CHIPS.length];
+  const recentPills = (roadmaps?.beadPlate ?? []).slice(-16);
 
   return (
-    <div
-      className="fixed inset-0 xl:static w-full h-[100dvh] max-h-[100dvh] overflow-hidden text-[#f8f5f0] flex flex-col justify-between bg-[#3c0608] xl:bg-[#140202]"
-      style={{
-        backgroundImage: `linear-gradient(180deg, rgba(0,0,0,0.22) 0%, rgba(0,0,0,0.04) 22%, rgba(0,0,0,0.18) 100%), url(${baccaratTableBg})`,
-        backgroundSize: '100% auto',
-        backgroundPosition: 'center 52px',
-        backgroundRepeat: 'no-repeat',
-      }}
-    >
-      {/* Top Studio Header Bar */}
-      <header className="flex items-center justify-between gap-3 px-2.5 py-1.5 xl:px-4 xl:py-2 bg-[#070506] border-b border-yellow-500/35 shadow-[0_4px_18px_rgba(0,0,0,0.75)] z-30 shrink-0">
-        <div className="flex items-center gap-3 flex-wrap">
-          <div className="hidden md:block bg-gradient-to-br from-amber-500 to-amber-700 text-white font-black text-[0.72rem] leading-[1.05] px-[9px] py-[5px] rounded-[6px] tracking-[0.04em] uppercase shadow-[0_2px_10px_rgba(0,0,0,0.5)] border border-yellow-300/60">
-            SPEED
-            <br />
-            BACCARAT
+    <div className="min-h-[100dvh] w-full bg-[#f4f5f7] text-slate-900 flex flex-col">
+      {/* Top Dark Navy Bar */}
+      <div className="bg-[#0d192b] text-white px-3 py-2 flex items-center justify-between text-[0.82rem] font-bold shrink-0">
+        <button
+          type="button"
+          onClick={handleExitLobby}
+          className="inline-flex items-center gap-1.5 text-white hover:text-amber-300 bg-transparent border-0 p-0 cursor-pointer"
+        >
+          <ChevronLeft size={16} />
+          <span>Royal Speed Baccarat 1</span>
+        </button>
+
+        <div className="flex items-center gap-3 text-[0.78rem]">
+          <span className="hidden sm:inline-flex items-center gap-1 text-white/75 font-medium">
+            <Users size={13} /> {gameState?.onlinePlayers ?? 1}
+          </span>
+          <span className="font-semibold text-white">
+            {user?.displayName || user?.username || 'Player'}
+          </span>
+        </div>
+      </div>
+
+      {/* White Sub-Header */}
+      <header className="bg-white border-b border-slate-200 px-3 py-2 flex items-center justify-between gap-2 shadow-xs shrink-0">
+        <div className="flex items-center gap-2">
+          <div className="w-7 h-7 rounded-md bg-amber-400 text-slate-900 flex items-center justify-center shadow-xs">
+            <ScrollText size={16} />
           </div>
-          <div className="flex flex-col gap-[1px]">
-            <div className="text-[0.78rem] md:text-[0.88rem] font-extrabold text-white flex items-center gap-2">
-              <span>Royal Speed Baccarat 1</span>
-              <span className="inline-flex items-center gap-1 text-[0.75rem] md:text-[0.78rem] opacity-90">
-                <Users size={13} /> {gameState?.onlinePlayers ?? 1}
-              </span>
-            </div>
-            <div className="text-[0.64rem] md:text-[0.72rem] text-white/80">{currencySymbol} 20 – 1,000,000</div>
-          </div>
+          <span className="font-bold text-slate-800 text-[0.95rem]">Baccarat</span>
+          <span className="hidden sm:inline text-[0.72rem] text-slate-400 font-medium">
+            #{gameState?.roundNumber ?? '---'}
+          </span>
         </div>
 
-        <div className="flex flex-col items-end gap-1">
-          <div className="text-[0.66rem] md:text-[0.7rem] text-white/80 flex items-center gap-2.5">
-            <span>ID: #{gameState?.roundNumber ?? '---'}</span>
-            <span className="font-bold text-white">{user?.displayName || user?.username || 'Player'}</span>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={toggleSound}
+            className="p-2 rounded-md bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 cursor-pointer inline-flex items-center justify-center"
+            title={soundEnabled ? 'Mute sound' : 'Unmute sound'}
+            aria-label={soundEnabled ? 'Mute sound' : 'Unmute sound'}
+          >
+            {soundEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
+          </button>
+
+          <div className="px-3 py-1.5 rounded-md bg-slate-100 border border-slate-200 text-slate-800 font-bold text-[0.82rem] inline-flex items-center gap-1.5 tabular-nums">
+            <Coins size={15} className="text-amber-500" />
+            <span>
+              {currencySymbol} {formatCredits(user?.walletBalanceMinor ?? 0)}
+            </span>
           </div>
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={handleExitLobby}
-              className="w-[28px] h-[28px] md:w-8 md:h-8 rounded-full bg-black/60 border border-white/30 text-white inline-flex items-center justify-center cursor-pointer hover:bg-yellow-500/25 hover:border-yellow-300"
-              aria-label="History"
-            >
-              <ChevronLeft size={16} />
-            </button>
-            <button
-              type="button"
-              onClick={toggleSound}
-              className="w-[28px] h-[28px] md:w-8 md:h-8 rounded-full bg-black/60 border border-white/30 text-white inline-flex items-center justify-center cursor-pointer hover:bg-yellow-500/25 hover:border-yellow-300"
-              aria-label="Toggle Sound"
-            >
-              {soundEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
-            </button>
-            <button
-              type="button"
-              onClick={() => setMyBetsOpen(true)}
-              className="w-[28px] h-[28px] md:w-8 md:h-8 rounded-full bg-black/60 border border-white/30 text-white inline-flex items-center justify-center cursor-pointer hover:bg-yellow-500/25 hover:border-yellow-300"
-              aria-label="My Bets"
-            >
-              <MessageSquare size={15} />
-            </button>
-            <button
-              type="button"
-              onClick={() => setRulesOpen(true)}
-              className="w-[28px] h-[28px] md:w-8 md:h-8 rounded-full bg-black/60 border border-white/30 text-white inline-flex items-center justify-center cursor-pointer hover:bg-yellow-500/25 hover:border-yellow-300"
-              aria-label="Payout Rules"
-            >
-              <BookOpen size={15} />
-            </button>
-            {user?.role === 'ADMIN' && (
-              <Link
-                to="/admin"
-                className="w-[28px] h-[28px] md:w-8 md:h-8 rounded-full bg-black/60 border border-white/30 text-white inline-flex items-center justify-center no-underline hover:bg-yellow-500/25 hover:border-yellow-300"
-                aria-label="Admin"
-              >
-                <Shield size={15} />
-              </Link>
-            )}
-            {launchSession?.closeUrl ? (
-              <button
-                type="button"
-                onClick={() => exitGame(launchSession.closeUrl)}
-                className="px-2.5 py-1 md:px-3.5 md:py-[5px] rounded-full bg-black/65 border-[1.5px] border-yellow-500 text-[#fde047] font-extrabold text-[0.7rem] md:text-[0.78rem] inline-flex items-center gap-1.5 cursor-pointer hover:bg-yellow-500/20"
-              >
-                <Crown size={14} /> Lobby
-              </button>
-            ) : (
-              <Link
-                to="/history"
-                className="px-2.5 py-1 md:px-3.5 md:py-[5px] rounded-full bg-black/65 border-[1.5px] border-yellow-500 text-[#fde047] font-extrabold text-[0.7rem] md:text-[0.78rem] inline-flex items-center gap-1.5 no-underline hover:bg-yellow-500/20"
-              >
-                <Crown size={14} /> Lobby
-              </Link>
-            )}
-          </div>
+
+          <button
+            type="button"
+            onClick={handleExitLobby}
+            className="p-2 rounded-md bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 cursor-pointer inline-flex items-center justify-center"
+            title="Home / Lobby"
+            aria-label="Home"
+          >
+            <Home size={16} />
+          </button>
         </div>
       </header>
 
-      {/* Center Crimson Felt Studio Stage */}
-      <DealerHandsStage
-        phase={gameState?.phase}
-        playerCards={gameState?.playerCards ?? []}
-        bankerCards={gameState?.bankerCards ?? []}
-        visibleCountOverride={dealtVisibleCount}
-        playerTotal={gameState?.playerScore}
-        bankerTotal={gameState?.bankerScore}
-        result={gameState?.result}
-        playerNatural={gameState?.playerNatural}
-        bankerNatural={gameState?.bankerNatural}
-        gameState={gameState}
-        receivedAtMs={stateReceivedAtMs}
-        totalRounds={roadmaps?.totalRounds ?? 0}
-        playerWins={roadmaps?.playerWins ?? 0}
-        bankerWins={roadmaps?.bankerWins ?? 0}
-        ties={roadmaps?.ties ?? 0}
-        settledWins={settledWins}
-      />
+      {/* Main 2-Column Studio Grid */}
+      <main className="max-w-[1440px] w-full mx-auto p-2 sm:p-3 grid grid-cols-1 lg:grid-cols-[1.12fr_0.88fr] gap-3 items-start flex-1">
+        {/* Left Column: 16:9 Live Dealer Video + Roadmap Strip */}
+        <div className="flex flex-col gap-3 min-w-0">
+          <div className="relative w-full aspect-video rounded-lg overflow-hidden bg-black shadow-sm border border-slate-200">
+            <video
+              ref={bgVideoRef}
+              src={baccaratStudioVideo}
+              muted
+              playsInline
+              autoPlay
+              preload="auto"
+              onTimeUpdate={handleVideoTimeUpdate}
+              style={{ transformOrigin: '50% 74%' }}
+              className={`w-full h-full object-cover will-change-transform transition-transform duration-[1400ms] ease-in-out ${
+                topViewZoomed ? 'scale-[1.68] -translate-y-[4%]' : 'scale-100 translate-y-0'
+              }`}
+            />
+            <DealerHandsStage
+              phase={gameState?.phase}
+              playerCards={gameState?.playerCards ?? []}
+              bankerCards={gameState?.bankerCards ?? []}
+              visibleCountOverride={dealtVisibleCount}
+              topViewZoomed={topViewZoomed}
+              result={gameState?.result}
+              gameState={gameState}
+              receivedAtMs={stateReceivedAtMs}
+            />
+          </div>
 
-      {/* Bottom 3-Column Casino HUD */}
-      <div className="w-full max-w-full grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:grid-cols-[270px_minmax(420px,590px)_320px] items-start xl:items-end justify-between gap-[3px] xl:gap-3.5 px-1.5 py-0.5 xl:px-3.5 xl:py-2.5 z-20 shrink-0">
-        <BeadRoadBoard
-          roadmaps={roadmaps}
-          balanceMinor={user?.walletBalanceMinor ?? 0}
-          totalBetMinor={totalBetMinor}
-        />
+          {/* White Roadmap Strip Card */}
+          <div className="bg-white rounded-lg border border-slate-200 shadow-xs p-2.5 sm:p-3 flex flex-col gap-2.5">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={() => setRulesOpen(true)}
+                className="border border-slate-200 rounded-md px-2.5 py-1.5 text-[0.74rem] font-semibold text-slate-700 inline-flex items-center gap-1.5 hover:bg-slate-50 cursor-pointer bg-white"
+              >
+                <BookOpen size={14} />
+                <span>RULES</span>
+              </button>
 
-        <div className="col-span-2 row-start-2 xl:col-auto xl:row-auto min-w-0 w-full flex flex-col items-center gap-1.5">
-          <BaccaratBetTable
-            currentBets={currentBets}
-            gameState={gameState}
-            visiblePlayerCards={syncedPlayerCards}
-            visibleBankerCards={syncedBankerCards}
-            allCardsDealt={dealtVisibleCount >= dealSequence.length}
-            disabled={!isBettingOpen || busy}
-            onPlaceBet={handlePlaceBet}
-          />
-
-          {isBettingOpen ? (
-            <div className="w-full grid grid-cols-[1fr_auto_1fr] xl:flex items-center justify-center gap-2.5 px-2.5 py-1 xl:px-0">
-              <div className="justify-self-start flex items-center gap-2">
-                <button
-                  type="button"
-                  disabled={!isBettingOpen || busy || acceptedBets.length === 0}
-                  onClick={handleUndo}
-                  className="w-[34px] h-[34px] md:w-[38px] md:h-[38px] rounded-[10px] bg-black/40 border border-white/25 text-white inline-flex items-center justify-center cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed select-none [-webkit-tap-highlight-color:transparent]"
-                  title="Undo"
-                  aria-label="Undo"
-                >
-                  <Undo2 size={15} />
-                </button>
+              <div className="flex-1 flex items-center gap-1 overflow-x-auto py-0.5 min-w-0">
+                {recentPills.length > 0 ? (
+                  recentPills.map((cell, idx) => {
+                    const res = cell.result;
+                    const label = res === 'PLAYER' ? 'P' : res === 'BANKER' ? 'B' : 'TI';
+                    const cls =
+                      res === 'PLAYER'
+                        ? 'bg-[#9ec296] text-slate-900'
+                        : res === 'BANKER'
+                          ? 'bg-[#cbb799] text-slate-900'
+                          : 'bg-[#e08e26] text-white';
+                    return (
+                      <span
+                        key={cell.roundId || idx}
+                        className={`w-6 h-6 rounded-sm text-[0.7rem] font-bold inline-flex items-center justify-center shrink-0 ${cls}`}
+                      >
+                        {label}
+                      </span>
+                    );
+                  })
+                ) : (
+                  <span className="text-[0.74rem] text-slate-400 px-1">
+                    Waiting for completed rounds...
+                  </span>
+                )}
               </div>
 
-              <div className="hidden xl:block">
+              <button
+                type="button"
+                onClick={() => setClassicView((v) => !v)}
+                className="border border-slate-200 rounded-md px-2.5 py-1.5 text-[0.74rem] font-semibold text-slate-700 inline-flex items-center gap-2 hover:bg-slate-50 cursor-pointer bg-white"
+              >
+                <span>Classic</span>
+                <span
+                  className={`w-7 h-4 rounded-full p-0.5 transition-colors inline-flex items-center ${classicView ? 'bg-amber-400 justify-end' : 'bg-slate-200 justify-start'
+                    }`}
+                >
+                  <span className="w-3 h-3 rounded-full bg-white shadow-xs" />
+                </span>
+              </button>
+            </div>
+
+            {classicView && (
+              <div className="pt-1 border-t border-slate-100">
+                <RoadmapPanel
+                  roadmaps={roadmaps}
+                  wsConnected={wsConnected}
+                  onOpenMyBets={() => setMyBetsOpen(true)}
+                />
+              </div>
+            )}
+
+            <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => navigate('/history')}
+                className="border border-slate-200 rounded-md px-3 py-1.5 text-[0.78rem] font-semibold text-slate-700 inline-flex items-center gap-1.5 hover:bg-slate-50 cursor-pointer bg-white"
+              >
+                <History size={14} />
+                <span>History</span>
+              </button>
+
+              <div className="flex items-center gap-2">
+                {settledWins.length > 0 && (
+                  <span className="text-[0.76rem] font-extrabold text-emerald-600">
+                    WON {currencySymbol} {formatCredits(settledWins.reduce((s, w) => s + (w.totalReturnMinor || 0), 0))}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setMyBetsOpen(true)}
+                  className="bg-[#d4a017] hover:bg-[#c19012] text-white rounded-md px-3.5 py-1.5 text-[0.78rem] font-bold inline-flex items-center gap-2 cursor-pointer border-0"
+                >
+                  <span>Open Bets</span>
+                  <span className="bg-black/20 rounded-full px-1.5 py-0.5 text-[0.68rem] leading-none">
+                    {currentBets.length}
+                  </span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Right Column: Chip Selector + Betting Grid */}
+        <div className="flex flex-col gap-3 min-w-0">
+          {/* Chip Selector Card */}
+          <div className="bg-white rounded-lg border border-amber-300/80 shadow-xs p-2.5 flex flex-col gap-2">
+            <div className="text-center text-[0.76rem] font-bold text-[#c59318]">
+              Min: 20 || Max: 1,000,000
+            </div>
+
+            <div className="flex items-center justify-between gap-1.5">
+              <button
+                type="button"
+                disabled={!isBettingOpen || busy || acceptedBets.length === 0}
+                onClick={handleUndo}
+                className="w-9 h-9 rounded-md bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 inline-flex items-center justify-center cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+                title="Undo"
+                aria-label="Undo"
+              >
+                <Undo2 size={15} />
+              </button>
+
+              <div className="flex-1 overflow-x-auto py-1">
                 <ChipRack
                   selectedChip={selectedChip}
-                  onSelectChip={(val) => {
-                    playChipClink(soundEnabled);
-                    setSelectedChip(val);
-                  }}
+                  onSelectChip={(val) => setSelectedChip(val)}
                   disabled={!isBettingOpen || busy}
                 />
               </div>
 
-              <div className="flex xl:hidden relative items-center justify-center">
-                {chipFanOpen && (
-                  <div
-                    className="absolute -bottom-3.5 left-1/2 -translate-x-1/2 w-[min(310px,92vw)] sm:w-[340px] h-[248px] rounded-t-[170px] rounded-b-[20px] border border-white/15 shadow-[0_-14px_36px_rgba(0,0,0,0.78)] flex items-end justify-center z-40"
-                    style={{
-                      background: 'radial-gradient(circle at 50% 82%, rgba(56, 8, 10, 0.94), rgba(20, 4, 5, 0.94))',
-                    }}
-                    role="radiogroup"
-                    aria-label="Select chip value"
-                  >
-                    {CHIPS.map((c, idx) => {
-                      const angleDeg = -80 + (idx * 160) / (CHIPS.length - 1);
-                      const rad = (angleDeg * Math.PI) / 180;
-                      const radius = 132;
-                      const x = Math.sin(rad) * radius;
-                      const y = -Math.cos(rad) * radius + 12;
-                      return (
-                        <button
-                          key={c.value}
-                          type="button"
-                          onClick={() => {
-                            playChipClink(soundEnabled);
-                            setSelectedChip(c.value);
-                            setChipFanOpen(false);
-                          }}
-                          className={`absolute left-1/2 -ml-[22px] bottom-[42px] w-[44px] h-[44px] rounded-full border-2 border-dashed border-white/75 text-[0.7rem] font-black text-white flex items-center justify-center shadow-[0_4px_12px_rgba(0,0,0,0.5)] cursor-pointer select-none [-webkit-tap-highlight-color:transparent] ${selectedChip === c.value ? 'ring-2 ring-[#fde047] scale-110' : ''
-                            }`}
-                          style={{
-                            backgroundColor: c.bg,
-                            transform: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`,
-                          }}
-                        >
-                          {c.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-                {!chipFanOpen && (
-                  <>
-                    <span
-                      className="absolute -translate-x-5 z-[41] w-8 h-8 rounded-full border-2 border-dashed border-white/75 text-[0.56rem] font-black text-white flex items-center justify-center opacity-85 pointer-events-none"
-                      style={{ backgroundColor: prevChipObj.bg }}
-                      aria-hidden="true"
-                    >
-                      {prevChipObj.label}
-                    </span>
-                    <span
-                      className="absolute translate-x-5 z-[41] w-8 h-8 rounded-full border-2 border-dashed border-white/75 text-[0.56rem] font-black text-white flex items-center justify-center opacity-85 pointer-events-none"
-                      style={{ backgroundColor: nextChipObj.bg }}
-                      aria-hidden="true"
-                    >
-                      {nextChipObj.label}
-                    </span>
-                  </>
-                )}
-                <button
-                  type="button"
-                  disabled={!isBettingOpen || busy}
-                  onClick={() => setChipFanOpen((v) => !v)}
-                  className="relative z-[45] w-[46px] h-[46px] sm:w-[56px] sm:h-[56px] rounded-full border-2 border-dashed border-white/80 text-[0.78rem] sm:text-[0.85rem] font-black text-white flex items-center justify-center shadow-[0_0_0_4px_rgba(255,255,255,0.12),0_0_0_2px_#fde047,0_8px_20px_rgba(0,0,0,0.65)] cursor-pointer select-none [-webkit-tap-highlight-color:transparent]"
-                  style={{ backgroundColor: activeChipObj.bg }}
-                  aria-label={`Selected chip ${activeChipObj.label}`}
-                >
-                  {activeChipObj.label}
-                </button>
-              </div>
-
-              <div className="justify-self-end flex items-center gap-2">
+              <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
                   disabled={!isBettingOpen || busy || acceptedBets.length === 0}
                   onClick={handleClear}
-                  className="w-[34px] h-[34px] md:w-[38px] md:h-[38px] rounded-[10px] bg-black/40 border border-white/25 text-white inline-flex items-center justify-center cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed select-none [-webkit-tap-highlight-color:transparent]"
+                  className="w-9 h-9 rounded-md bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 inline-flex items-center justify-center cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                   title="Clear"
                   aria-label="Clear"
                 >
                   <Trash2 size={15} />
                 </button>
-
                 <button
                   type="button"
                   disabled={!isBettingOpen || busy}
                   onClick={handleRebet}
-                  className="w-[34px] h-[34px] md:w-[38px] md:h-[38px] rounded-[10px] bg-black/40 border border-white/25 text-white inline-flex items-center justify-center cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed select-none [-webkit-tap-highlight-color:transparent]"
+                  className="w-9 h-9 rounded-md bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 inline-flex items-center justify-center cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                   title="Rebet"
                   aria-label="Rebet"
                 >
@@ -641,59 +652,26 @@ export function BaccaratPlayPage() {
                 </button>
               </div>
             </div>
-          ) : (
-            <div className="w-full flex justify-center items-center min-h-[28px] sm:min-h-[38px] md:min-h-[46px]" role="status" aria-live="polite">
-              <span className="text-[0.8rem] sm:text-[0.86rem] font-extrabold tracking-[0.08em] text-white/90 uppercase">
-                {controlsStatusText}
+          </div>
+
+          {/* Betting Grid Card */}
+          <div className="bg-white rounded-lg border border-slate-200 shadow-xs p-2.5">
+            <BaccaratBetTable
+              currentBets={currentBets}
+              gameState={gameState}
+              allCardsDealt={dealtVisibleCount >= dealSequence.length}
+              disabled={!isBettingOpen || busy}
+              onPlaceBet={handlePlaceBet}
+            />
+            <div className="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-[0.74rem] text-slate-500">
+              <span>Total Bet: <strong className="text-slate-800">{currencySymbol} {formatCredits(totalBetMinor)}</strong></span>
+              <span>
+                P {roadmaps?.playerWins ?? 0} • B {roadmaps?.bankerWins ?? 0} • T {roadmaps?.ties ?? 0}
               </span>
             </div>
-          )}
-        </div>
-
-        <BigRoadBoard
-          roadmaps={roadmaps}
-          wsConnected={wsConnected}
-          onOpenMyBets={() => setMyBetsOpen(true)}
-        />
-      </div>
-
-      {/* Mobile-only bottom balance footer + ticker */}
-      <div
-        className="flex xl:hidden shrink-0 flex-col items-stretch gap-0.5 z-30 px-3 pt-1 pb-[max(8px,env(safe-area-inset-bottom))]"
-        style={{
-          background: 'linear-gradient(180deg, rgba(24, 3, 4, 0.55) 0%, rgba(12, 2, 3, 0.96) 100%)',
-        }}
-      >
-        <div className="flex justify-between items-center text-[0.62rem] text-white/85 whitespace-nowrap overflow-hidden text-ellipsis">
-          <span className="inline-flex items-center gap-1">
-            <Users size={11} />
-            <strong>{gameState?.onlinePlayers ?? 1}</strong>
-            <span>• {roadmaps?.totalRounds ?? 0} ROUNDS</span>
-            <span>• P {roadmaps?.playerWins ?? 0}</span>
-            <span>• B {roadmaps?.bankerWins ?? 0}</span>
-            <span>• T {roadmaps?.ties ?? 0}</span>
-          </span>
-          {settledWins.length > 0 && (
-            <span className="text-[#fde047] font-extrabold">
-              WON ₹ {formatCredits(settledWins.reduce((s, w) => s + (w.totalReturnMinor || 0), 0))}
-            </span>
-          )}
-        </div>
-        <div className="flex justify-between items-center">
-          <div>
-            <div className="text-[0.56rem] text-white/70 tracking-[0.06em] uppercase">BALANCE</div>
-            <div className="text-[0.88rem] font-black text-white tabular-nums">
-              ₹ {formatCredits(user?.walletBalanceMinor ?? 0)}
-            </div>
-          </div>
-          <div className="text-right">
-            <div className="text-[0.56rem] text-white/70 tracking-[0.06em] uppercase">TOTAL BET</div>
-            <div className="text-[0.88rem] font-black text-white tabular-nums">
-              ₹ {formatCredits(totalBetMinor)}
-            </div>
           </div>
         </div>
-      </div>
+      </main>
 
       <PayoutRulesModal open={rulesOpen} onClose={() => setRulesOpen(false)} />
       <MyBetsDrawer open={myBetsOpen} bets={currentBets} onClose={() => setMyBetsOpen(false)} />
@@ -702,17 +680,17 @@ export function BaccaratPlayPage() {
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-[80] bg-black/80 flex items-center justify-center p-4"
+          className="fixed inset-0 z-[80] bg-black/75 flex items-center justify-center p-4"
         >
-          <div className="bg-gradient-to-br from-[#180e12]/95 to-[#0b080b]/95 border border-yellow-500/40 rounded-2xl shadow-[0_14px_36px_rgba(0,0,0,0.75)] max-w-[360px] w-full p-6 text-center">
-            <h2 className="m-0 mb-2 text-[#fde047] text-[1.1rem] font-black">Session Expired</h2>
-            <p className="m-0 mb-4 text-[0.85rem] text-white/85">
+          <div className="bg-white border border-slate-200 rounded-2xl shadow-xl max-w-[360px] w-full p-6 text-center">
+            <h2 className="m-0 mb-2 text-slate-900 text-[1.1rem] font-black">Session Expired</h2>
+            <p className="m-0 mb-4 text-[0.85rem] text-slate-600">
               Your game session is invalid or has expired. Please return to the lobby to relaunch.
             </p>
             <button
               type="button"
               onClick={() => exitGame(launchSession?.closeUrl)}
-              className="bg-gradient-to-br from-yellow-400 to-yellow-600 text-[#1a0709] border border-yellow-200 font-extrabold rounded-[10px] px-5 py-2.5 cursor-pointer hover:brightness-110"
+              className="bg-amber-400 hover:bg-amber-500 text-slate-900 font-extrabold rounded-[10px] px-5 py-2.5 cursor-pointer border-0"
             >
               Return to Lobby
             </button>

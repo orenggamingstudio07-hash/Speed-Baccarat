@@ -23,11 +23,11 @@ public class GameConfig {
     private int deckCount = 8;
 
     private int bettingDurationSeconds = 10;
-    private int bettingClosedSeconds = 1;
-    private int dealingSeconds = 2;
-    private int revealingSeconds = 1;
+    private int bettingClosedSeconds = 5;
+    private int dealingSeconds = 7;
+    private int revealingSeconds = 3;
     private int settlingSeconds = 0;
-    private int resultDisplaySeconds = 6;
+    private int resultDisplaySeconds = 5;
 
     private Map<BetType, Long> minimumBetByType = new EnumMap<>(BetType.class);
     private Map<BetType, Long> maximumBetByType = new EnumMap<>(BetType.class);

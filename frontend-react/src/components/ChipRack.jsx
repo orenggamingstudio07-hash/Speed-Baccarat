@@ -14,7 +14,7 @@ export const CHIPS = [
 
 export const ChipRack = memo(function ChipRack({ selectedChip, onSelectChip, disabled }) {
   return (
-    <div className="flex flex-wrap justify-center gap-[5px]" role="radiogroup" aria-label="Select chip value">
+    <div className="flex flex-nowrap items-center justify-start sm:justify-center gap-[6px] min-w-max px-1" role="radiogroup" aria-label="Select chip value">
       {CHIPS.map((c) => {
         const isSelected = selectedChip === c.value;
         return (
@@ -25,8 +25,8 @@ export const ChipRack = memo(function ChipRack({ selectedChip, onSelectChip, dis
             aria-checked={isSelected}
             disabled={disabled}
             onClick={() => onSelectChip(c.value)}
-            className={`w-[38px] h-[38px] rounded-full border-[2.5px] border-dashed border-white/75 text-[0.65rem] font-black text-white cursor-pointer flex items-center justify-center shadow-[0_4px_12px_rgba(0,0,0,0.5)] transition-transform duration-150 select-none [-webkit-tap-highlight-color:transparent] ${
-              isSelected ? '-translate-y-1 scale-110 shadow-[0_0_0_3px_#fde047,0_8px_18px_rgba(0,0,0,0.6)]' : ''
+            className={`w-[36px] h-[36px] shrink-0 rounded-full border-[2.5px] border-dashed border-white/75 text-[0.64rem] font-black text-white cursor-pointer flex items-center justify-center shadow-[0_3px_10px_rgba(0,0,0,0.35)] transition-transform duration-150 select-none [-webkit-tap-highlight-color:transparent] disabled:opacity-60 disabled:cursor-not-allowed ${
+              isSelected ? 'scale-110 shadow-[0_0_0_3px_#fde047,0_6px_14px_rgba(0,0,0,0.45)]' : ''
             }`}
             style={{ backgroundColor: c.bg }}
           >
