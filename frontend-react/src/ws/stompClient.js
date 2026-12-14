@@ -1,5 +1,4 @@
 import { Client } from '@stomp/stompjs';
-import SockJS from 'sockjs-client';
 import { useGameStore } from '../store/useGameStore';
 
 const rawWsUrl = import.meta.env.VITE_WS_URL || 'http://localhost:8080/ws';
@@ -15,8 +14,10 @@ let stompClient = null;
 export function connectBaccaratSocket(accessToken) {
   disconnectBaccaratSocket();
 
+  const nativeWsUrl = `${WS_URL.replace(/^http/, 'ws').replace(/\/+$/, '')}/websocket`;
+
   const client = new Client({
-    webSocketFactory: () => new SockJS(WS_URL),
+    brokerURL: nativeWsUrl,
     connectHeaders: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
     reconnectDelay: 2000,
     heartbeatIncoming: 15000,

@@ -25,7 +25,31 @@ import { RoadmapPanel } from '../components/roadmap/RoadmapPanel';
 import { MyBetsDrawer, PayoutRulesModal, ToastContainer } from '../components/Overlays';
 import { formatCredits } from '../utils/baccarat';
 import { exitGame, getCurrencySymbol, hasLaunchSession, readLaunchSession } from '../utils/launchSession';
+import {
+  announceBetPlaced,
+  announceBettingOpen,
+  announceNoMoreBets,
+  announceRoundResult,
+  playChipClink,
+  playWinChime,
+  unlockDealerAudio,
+} from '../components/DealerHandsStage/soundEffects';
 import baccaratStudioVideo from '../assets/baccarat-studio.mp4';
+
+function isTokenExpired(token) {
+  if (!token || typeof token !== 'string') return true;
+  const parts = token.split('.');
+  if (parts.length !== 3) return false;
+  try {
+    const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
+    if (typeof payload?.exp === 'number') {
+      return payload.exp * 1000 <= Date.now() + 5000;
+    }
+    return false;
+  } catch {
+    return true;
+  }
+}
 
 function generateIdempotencyKey() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -78,7 +102,29 @@ export function BaccaratPlayPage() {
   const [topViewZoomed, setTopViewZoomed] = useState(false);
   const bgVideoRef = useRef(null);
   const lastVideoPhaseRef = useRef(null);
+  const lastAnnouncedPhaseRef = useRef(null);
+  const lastAnnouncedResultRoundRef = useRef(null);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const unlock = () => unlockDealerAudio();
+    window.addEventListener('pointerdown', unlock, { once: true });
+    return () => window.removeEventListener('pointerdown', unlock);
+  }, []);
+
+  useEffect(() => {
+    const phase = gameState?.phase;
+    if (!phase || !gameState?.roundId) return;
+    const key = `${gameState.roundId}:${phase}`;
+    if (lastAnnouncedPhaseRef.current === key) return;
+    lastAnnouncedPhaseRef.current = key;
+
+    if (phase === 'BETTING_OPEN' && gameState?.gameEnabled) {
+      announceBettingOpen(soundEnabled);
+    } else if (phase === 'BETTING_CLOSED') {
+      announceNoMoreBets(soundEnabled);
+    }
+  }, [gameState?.phase, gameState?.roundId, gameState?.gameEnabled, soundEnabled]);
 
   useEffect(() => {
     const video = bgVideoRef.current;
@@ -199,6 +245,31 @@ export function BaccaratPlayPage() {
   );
 
   useEffect(() => {
+    if (
+      gameState?.phase === 'RESULT_DISPLAY' &&
+      gameState?.result &&
+      gameState?.roundId &&
+      dealtVisibleCount >= dealSequence.length &&
+      lastAnnouncedResultRoundRef.current !== gameState.roundId
+    ) {
+      lastAnnouncedResultRoundRef.current = gameState.roundId;
+      announceRoundResult(
+        {
+          result: gameState.result,
+          playerScore: gameState.playerScore,
+          bankerScore: gameState.bankerScore,
+          playerNatural: gameState.playerNatural,
+          bankerNatural: gameState.bankerNatural,
+        },
+        soundEnabled
+      );
+      if (currentBets.some((b) => b.status === 'WON')) {
+        playWinChime(soundEnabled);
+      }
+    }
+  }, [gameState?.phase, gameState?.result, gameState?.roundId, dealtVisibleCount, dealSequence.length, soundEnabled]);
+
+  useEffect(() => {
     let active = true;
     async function bootstrap() {
       try {
@@ -229,7 +300,8 @@ export function BaccaratPlayPage() {
             setAuth(res.accessToken, res.refreshToken, res.user);
             return;
           }
-          if (!accessToken) {
+          const storedToken = useGameStore.getState().accessToken;
+          if (!storedToken || isTokenExpired(storedToken)) {
             const guest = await api.guestSession();
             if (!active) return;
             setAuth(guest.accessToken, guest.refreshToken, guest.user);
@@ -280,12 +352,19 @@ export function BaccaratPlayPage() {
       }
     };
     window.addEventListener('online', handleOnline);
-    if (accessToken) {
-      connectBaccaratSocket(accessToken);
-    }
     return () => {
       active = false;
       window.removeEventListener('online', handleOnline);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!accessToken || isTokenExpired(accessToken)) return undefined;
+    const connectTimer = setTimeout(() => {
+      connectBaccaratSocket(accessToken);
+    }, 100);
+    return () => {
+      clearTimeout(connectTimer);
       disconnectBaccaratSocket();
     };
   }, [accessToken]);
@@ -332,6 +411,7 @@ export function BaccaratPlayPage() {
 
   const handlePlaceBet = async (betType) => {
     if (!isBettingOpen || !gameState?.roundId || busy) return;
+    unlockDealerAudio();
     setBusy(true);
     try {
       const bet = await api.placeBet({
@@ -341,6 +421,7 @@ export function BaccaratPlayPage() {
         idempotencyKey: generateIdempotencyKey(),
       });
       upsertBet(bet);
+      announceBetPlaced(soundEnabled);
       const wallet = await api.getWallet();
       updateWalletBalance(wallet.walletBalanceMinor);
     } catch (err) {
@@ -485,14 +566,14 @@ export function BaccaratPlayPage() {
               ref={bgVideoRef}
               src={baccaratStudioVideo}
               muted
+              muted={!soundEnabled}
               playsInline
               autoPlay
               preload="auto"
               onTimeUpdate={handleVideoTimeUpdate}
               style={{ transformOrigin: '50% 74%' }}
-              className={`w-full h-full object-cover will-change-transform transition-transform duration-[1400ms] ease-in-out ${
-                topViewZoomed ? 'scale-[1.68] -translate-y-[4%]' : 'scale-100 translate-y-0'
-              }`}
+              className={`w-full h-full object-cover will-change-transform transition-transform duration-[1400ms] ease-in-out ${topViewZoomed ? 'scale-[1.68] -translate-y-[4%]' : 'scale-100 translate-y-0'
+                }`}
             />
             <DealerHandsStage
               phase={gameState?.phase}
@@ -624,7 +705,10 @@ export function BaccaratPlayPage() {
               <div className="flex-1 overflow-x-auto py-1">
                 <ChipRack
                   selectedChip={selectedChip}
-                  onSelectChip={(val) => setSelectedChip(val)}
+                  onSelectChip={(val) => {
+                    playChipClink(soundEnabled);
+                    setSelectedChip(val);
+                  }}
                   disabled={!isBettingOpen || busy}
                 />
               </div>
